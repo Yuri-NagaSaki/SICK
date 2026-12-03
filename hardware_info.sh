@@ -391,6 +391,7 @@ declare -A LABELS_EN=(
     ["mdadm_arrays"]="mdadm arrays"
     ["details_in_json"]="(details in JSON)"
     ["needs_root"]="needs root"
+    ["raid_volume"]="RAID volume"
     ["ecc_errors"]="ECC Errors"
 )
 
@@ -490,6 +491,7 @@ declare -A LABELS_CN=(
     ["mdadm_arrays"]="mdadm 阵列"
     ["details_in_json"]="（详情见 JSON 输出）"
     ["needs_root"]="需要 root"
+    ["raid_volume"]="RAID 逻辑卷"
     ["ecc_errors"]="ECC 错误"
 )
 
@@ -3274,6 +3276,7 @@ prefetch_dispatch() {
         if [[ "$have_smart" == true ]]; then
             if [[ "$use_json" == true ]]; then
                 pf_spawn dev "$dir/smart_${disk}.json" run_smartctl -a --json=c "/dev/$disk"
+                PF_DISK_PID[$disk]="${PF_PIDS[${#PF_PIDS[@]}-1]}"
             else
                 pf_spawn dev "$dir/smart_${disk}.txt" run_smartctl -a "/dev/$disk"
             fi
@@ -3283,12 +3286,13 @@ prefetch_dispatch() {
         fi
     done
 
-    # RAID / HBA members behind the controller (megaraid, cciss, 3ware, areca)
+    # RAID / HBA members behind the controller (any smartctl -d TYPE,N)
     if [[ -n "$scan_pid" && "$use_json" == true ]]; then
         wait "$scan_pid" 2>/dev/null
         slurp_file SMARTCTL_SCAN_CACHE "$dir/scan"
         SMARTCTL_SCAN_DONE=true
         get_raid_member_devices
+        printf '%s\n' "$RAID_MEMBER_RESULT" > "$dir/raid_members"
         while IFS= read -r member; do
             [[ -n "$member" ]] && total=$((total + 1))
         done <<< "$RAID_MEMBER_RESULT"
@@ -3368,8 +3372,75 @@ get_smartctl_scan() {
     SMARTCTL_SCAN_RESULT="$SMARTCTL_SCAN_CACHE"
 }
 
-# Function to get RAID member disks from smartctl --scan
-# Supports: megaraid (LSI/AVAGO), cciss (HP Smart Array), 3ware, areca
+# Disks behind a hardware RAID controller that smartctl --scan does not list
+# (on Linux it lists none behind HP Smart Array / hpsa). Queried on the logical
+# volume, smartctl names the passthrough type it needs ("requires option
+# '-d cciss,N'", "please try adding '-d megaraid,N'"), so the type comes from
+# that hint, not from a driver name. Probe -d TYPE,0.. on one volume per
+# controller. IDs are mostly contiguous but need not start at 0 (megaraid
+# often starts at 8 or 32): allow PROBE_LEAD misses before the first hit and
+# PROBE_GAP misses in a row after it.
+RAID_PROBE_MAX=128
+RAID_PROBE_LEAD=64
+RAID_PROBE_GAP=8
+RAID_PROBE_RESULT=""
+declare -A PF_DISK_PID=()
+
+# smart_hint_type VAR DISK - the -d TYPE smartctl asks for on DISK, empty when
+# DISK answers directly. Reuses the -a output already fetched for DISK.
+smart_hint_type() {
+    local __out="" __re="'-d ([a-z0-9]+),N'"
+    if [[ -n "$PF_DIR" && -n "${PF_DISK_PID[$2]:-}" ]]; then
+        wait "${PF_DISK_PID[$2]}" 2>/dev/null
+        slurp_file __out "$PF_DIR/smart_$2.json"
+    else
+        get_smart_json "$2"
+        __out="$SMART_JSON_RESULT"
+    fi
+    if [[ "$__out" =~ $__re ]]; then __out="${BASH_REMATCH[1]}"; else __out=""; fi
+    printf -v "$1" '%s' "$__out"
+}
+
+# discover_hinted_raid_members "TYPES" - probe controllers whose -d type is not
+# in TYPES (the ones smartctl --scan already listed). Sets RAID_PROBE_RESULT
+# to "device:type:id" lines.
+discover_hinted_raid_members() {
+    local skip=" $1 " disk="" path="" host="" type="" out=""
+    local id=0 miss=0 hits=0 limit=0
+    local -a found=()
+    local -A seen_hosts=()
+    RAID_PROBE_RESULT=""
+    for disk in "${DISK_NAMES[@]}"; do
+        [[ "$disk" =~ ^sd[a-z]+$ ]] || continue
+        smart_hint_type type "$disk"
+        [[ -z "$type" || "$skip" == *" $type "* ]] && continue
+        # Several volumes on one controller expose the same member disks
+        path=$(readlink -f "/sys/block/$disk/device" 2>/dev/null)
+        host=""
+        [[ "$path" =~ /host([0-9]+)/ ]] && host="${BASH_REMATCH[1]}"
+        if [[ -n "$host" ]]; then
+            [[ -n "${seen_hosts[$host]:-}" ]] && continue
+            seen_hosts[$host]=1
+        fi
+        miss=0 hits=0
+        for ((id = 0; id < RAID_PROBE_MAX; id++)); do
+            limit=$RAID_PROBE_LEAD
+            ((hits > 0)) && limit=$RAID_PROBE_GAP
+            ((miss >= limit)) && break
+            out=$(run_smartctl -i -d "$type,$id" "/dev/$disk" 2>/dev/null)
+            if [[ "${out,,}" == *"serial number:"* ]]; then
+                found+=("/dev/$disk:$type:$id")
+                hits=$((hits + 1))
+                miss=0
+            else
+                miss=$((miss + 1))
+            fi
+        done
+    done
+    [[ ${#found[@]} -gt 0 ]] && RAID_PROBE_RESULT=$(printf '%s\n' "${found[@]}")
+}
+
+# RAID member disks: smartctl --scan, plus controllers it misses
 get_raid_member_devices() {
     local devices=() line="" device="" raid_id=""
 
@@ -3378,22 +3449,50 @@ get_raid_member_devices() {
         return
     fi
 
+    # The background prefetch already worked the list out (incl. probing)
+    local f=""
+    prefetched_file_to f raid_members
+    if [[ -n "$f" ]]; then
+        slurp_file RAID_MEMBER_CACHE "$f"
+        RAID_MEMBER_CACHE_READY=true
+        RAID_MEMBER_RESULT="$RAID_MEMBER_CACHE"
+        return
+    fi
+
     # Run smartctl --scan and look for RAID devices (cached)
     get_smartctl_scan
     local scan_output="$SMARTCTL_SCAN_RESULT"
 
-    # Extract RAID device entries
-    # Format examples:
+    # Extract RAID device entries: any "-d TYPE,ID" with a numeric ID, so every
+    # controller type smartctl knows is taken as it names it. Format examples:
     #   /dev/bus/6 -d megaraid,32 # /dev/bus/6 [megaraid_disk_32], SCSI device
     #   /dev/sda -d cciss,0 # /dev/sda [cciss_disk_00], SCSI device
     #   /dev/twa0 -d 3ware,0 # /dev/twa0 [3ware_disk_00], ATA device
+    #   /dev/sg2 -d areca,3/1 ...   /dev/sda -d aacraid,0,0,1 ...
+    # sat / usb* / snt* / nvme carry options, not a disk behind a controller.
+    local scan_re='[[:space:]]-d[[:space:]]+([a-z0-9]+),([0-9][0-9,/]*)([[:space:]]|$)'
+    local scan_type=""
     while IFS= read -r line; do
         device="${line%% *}"
-        if [[ "$line" =~ (megaraid|cciss|3ware|areca),([0-9]+) ]]; then
-            raid_id="${BASH_REMATCH[2]}"
-            devices+=("$device:${BASH_REMATCH[1]}:$raid_id")
-        fi
+        [[ "$line" =~ $scan_re ]] || continue
+        scan_type="${BASH_REMATCH[1]}"
+        raid_id="${BASH_REMATCH[2]}"
+        case "$scan_type" in
+            sat|usb*|snt*|nvme) continue ;;
+        esac
+        devices+=("$device:$scan_type:$raid_id")
     done <<< "$scan_output"
+
+    # Controllers the scan missed (e.g. HP Smart Array): ask smartctl itself
+    local scanned_types="" entry=""
+    for entry in "${devices[@]}"; do
+        entry="${entry#*:}"
+        scanned_types+=" ${entry%%:*}"
+    done
+    discover_hinted_raid_members "$scanned_types"
+    while IFS= read -r line; do
+        [[ -n "$line" ]] && devices+=("$line")
+    done <<< "$RAID_PROBE_RESULT"
 
     RAID_MEMBER_CACHE=""
     [[ ${#devices[@]} -gt 0 ]] && RAID_MEMBER_CACHE=$(printf '%s\n' "${devices[@]}")
@@ -3402,8 +3501,7 @@ get_raid_member_devices() {
     RAID_MEMBER_RESULT="$RAID_MEMBER_CACHE"
 }
 
-# Function to get SMART JSON for RAID member device
-# Supports: megaraid, cciss, 3ware, areca
+# Function to get SMART JSON for RAID member device (any smartctl -d TYPE,ID)
 get_smart_json_raid() {
     local device="$1"
     local raid_type="$2"
@@ -4509,6 +4607,10 @@ get_disk_info() {
             else
                 DISK_SUMMARY_SMART="-"
                 DISK_SUMMARY_NOTE="$no_smart_note"
+            fi
+            # Hardware RAID logical volume: its member disks are listed below
+            if [[ ${#DISK_SMART_FIELDS[@]} -eq 0 && "$json_data" == *"'-d "*",N'"* ]]; then
+                DISK_SUMMARY_NOTE="${LBL[raid_volume]}"
             fi
         else
             [[ "$LANG_MODE" == "cn" ]] && DISK_SUMMARY_NOTE="smartctl未安装" || DISK_SUMMARY_NOTE="smartctl missing"
