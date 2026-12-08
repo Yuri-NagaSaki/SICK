@@ -37,13 +37,16 @@ HOST="${DEMO_HOST:-catlab-01}"
 PORT0="${DEMO_PORT:-18300}"          # mock HTTP server; iperf3 uses PORT0+1…
 SCORES="${DEMO_SCORES:-5:1046:3794 6:1373:4219 7:1528:5107}"
 
-for c in script python3 tar curl iperf3; do
+for c in script python3 tar curl; do
   command -v "$c" >/dev/null 2>&1 || { echo "capture.sh: missing $c" >&2; exit 1; }
 done
 
 WANT=("$@")
-((${#WANT[@]})) || WANT=(menu sick nets cpux all)
+((${#WANT[@]})) || WANT=(menu sick disk nets cpux all)
 want() { local w; for w in "${WANT[@]}"; do [[ "$w" == "$1" ]] && return 0; done; return 1; }
+if want nets || want all; then
+  command -v iperf3 >/dev/null 2>&1 || { echo "capture.sh: missing iperf3" >&2; exit 1; }
+fi
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/catbash-demo.XXXXXX")"
 PIDS=()
@@ -154,6 +157,7 @@ record() {
   python3 -I "$HERE/pack.py" "$raw" "$tim" "$OUT/$name.ansi" --cmd "$shown" --host "$HOST" \
     --max-frames "${MAXF:-14}" \
     --sub "$ROOT/hardware_info.sh=https://catbash.net/sick" \
+    --sub "$ROOT/disk.sh=https://catbash.net/disk" \
     --sub "$ROOT/nets/nets.sh=https://catbash.net/nets" \
     --sub "$ROOT/cpux.sh=https://catbash.net/cpux" \
     --sub "$TMP=/tmp" \
@@ -165,6 +169,7 @@ if want cpux || want all; then start_http; fi
 if want nets || want all; then start_iperf; fi
 
 CPUX_ENV="DEMO_MOCK_URL=http://127.0.0.1:$PORT0 CPUX_MIRROR=http://127.0.0.1:$PORT0/cdn CPUX_SCORE_API=http://127.0.0.1:$PORT0/api/gb CPUX_JINA= CPUX_WORKDIR=$TMP/run"
+DISK_ENV="DEMO_DISK_MOCK=1 DISK_WORKDIR=$TMP/run"
 
 # CPUX first: its preflight warns when the load average is high (NETS raises it).
 if want cpux; then
@@ -174,6 +179,13 @@ fi
 if want sick; then
   record sick    "curl -sL https://ba.sh/sick | bash"            "bash $ROOT/hardware_info.sh"
   record sick.zh "curl -sL https://ba.sh/sick | bash -s -- -cn"  "bash $ROOT/hardware_info.sh -cn"
+fi
+if want disk; then
+  # Interactive disk picker: press Enter (default = all mounted disks).
+  record disk    "curl -sL https://ba.sh/disck | bash"            "$DISK_ENV bash $ROOT/disk.sh" \
+    "(default a):" $'\n'
+  record disk.zh "curl -sL https://ba.sh/disck | bash -s -- -cn"  "$DISK_ENV bash $ROOT/disk.sh -cn" \
+    "默认 a" $'\n'
 fi
 if want menu; then
   # Launcher: pick 1 (SICK), then q at "[Enter] back to menu · [q] quit".
@@ -187,9 +199,9 @@ if want all; then
   # `all` runs NETS with its default 10 s per direction; DEMO_IPERF_TIME=2
   # shortens the actual iperf3 runs so the capture stays quick.
   MAXF=10 record all    "curl -sL https://ba.sh/menu | bash -s -- all" \
-    "CATBASH_LOCAL=1 DEMO_IPERF_TIME=2 $CPUX_ENV bash $ROOT/catbash.sh all"
+    "CATBASH_LOCAL=1 DEMO_IPERF_TIME=2 $DISK_ENV $CPUX_ENV bash $ROOT/catbash.sh all"
   MAXF=10 record all.zh "curl -sL https://ba.sh/menu | bash -s -- all -cn" \
-    "CATBASH_LOCAL=1 DEMO_IPERF_TIME=2 $CPUX_ENV bash $ROOT/catbash.sh all -cn"
+    "CATBASH_LOCAL=1 DEMO_IPERF_TIME=2 $DISK_ENV $CPUX_ENV bash $ROOT/catbash.sh all -cn"
 fi
 
 # ---------- static fallbacks (no-JS / reduced motion) ----------

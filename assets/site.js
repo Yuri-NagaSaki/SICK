@@ -80,7 +80,11 @@
   var HOSTS = ["ba.sh", "catbash.net"];
   var host = store("catbash-host");
   if (HOSTS.indexOf(host) < 0) host = "ba.sh";
-  function withHost(cmd) { return host === "ba.sh" ? cmd : cmd.replace(/https:\/\/ba\.sh\//g, "https://" + host + "/"); }
+  function withHost(cmd) {
+    if (host === "ba.sh") return cmd;
+    return cmd.replace(/https:\/\/ba\.sh\/disck\b/g, "https://" + host + "/disk")
+              .replace(/https:\/\/ba\.sh\//g, "https://" + host + "/");
+  }
   // Commands wrap at spaces only: each flag (-s, --region …) stays in one piece.
   function setCmd(code, cmd) {
     code.setAttribute("data-cmd", cmd);

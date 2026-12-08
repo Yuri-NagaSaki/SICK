@@ -4,12 +4,14 @@
  * Pages (HTML):
  *   /           → 猫脚本 hub (index.html)  [worker maps / because html_handling=none]
  *   /sick.html  → SICK intro
+ *   /disk.html  → DISK intro
  *   /nets.html  → NETS intro
  *   /cpux.html  → CPUX intro
  *
  * Scripts (text/plain, curl|bash):
  *   /menu /catbash /catbash.sh → catbash.sh (launcher menu)
  *   /sick  /sick/  → hardware_info.sh
+ *   /disk  /disk/  /disk.sh /disck /disck/ → disk.sh
  *   /nets  /nets/  → nets/nets.sh
  *   /nets.sh       → nets/nets.sh
  *   /cpux  /cpux/  → cpux.sh
@@ -22,7 +24,7 @@
  * (which would collide with the install short link).
  *
  * External short links (ba.sh):
- *   https://ba.sh/sick · https://ba.sh/nets · https://ba.sh/cpux · ba.sh/menu
+ *   https://ba.sh/sick · https://ba.sh/disck · https://ba.sh/nets · https://ba.sh/cpux · ba.sh/menu
  */
 function asScript(res) {
   const headers = new Headers(res.headers);
@@ -181,6 +183,11 @@ export default {
     // SICK one-shot hardware script (page is /sick.html)
     if (path === "/sick" || path === "/sick/") {
       return asScript(await asset(env, request, "/hardware_info.sh"));
+    }
+
+    // DISK: disk I/O benchmark & grade script (page is /disk.html)
+    if (path === "/disk" || path === "/disk/" || path === "/disk.sh" || path === "/disck" || path === "/disck/") {
+      return asScript(await asset(env, request, "/disk.sh"));
     }
 
     // NETS: bare /nets and /nets/ are always the shell script (curl|bash)

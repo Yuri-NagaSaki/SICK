@@ -15,12 +15,12 @@ jobs:
 
       - name: Bash syntax
         run: |
-          for f in catbash.sh cpux.sh nets/nets.sh hardware_info.sh tests/run.sh; do
+          for f in catbash.sh cpux.sh disk.sh nets/nets.sh hardware_info.sh tests/run.sh; do
             bash -n "$f"
           done
 
       - name: ShellCheck
-        run: shellcheck -S warning catbash.sh cpux.sh nets/nets.sh hardware_info.sh tests/run.sh
+        run: shellcheck -S warning catbash.sh cpux.sh disk.sh nets/nets.sh hardware_info.sh tests/run.sh
 
       - name: Worker syntax
         run: node --check worker.js

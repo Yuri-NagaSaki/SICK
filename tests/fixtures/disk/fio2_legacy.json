@@ -1,0 +1,24 @@
+{
+  "fio version" : "fio-2.2.10",
+  "jobs" : [
+    {
+      "jobname" : "job",
+      "read" : {
+        "io_bytes" : 536870912,
+        "bw" : 520000,
+        "iops" : 130000,
+        "clat" : {
+          "mean" : 240.6,
+          "percentile" : {
+            "99.000000" : 620
+          }
+        }
+      },
+      "write" : {
+        "io_bytes" : 0,
+        "bw" : 0,
+        "iops" : 0
+      }
+    }
+  ]
+}

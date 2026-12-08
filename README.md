@@ -11,18 +11,19 @@ Open-source **Linux server scripts** you run with one `curl | bash` — no insta
 
 | Tool | Role | One-liner | Docs |
 |------|------|-----------|------|
-| **Menu** | Pick SICK / NETS / CPUX, or run all | `curl -sL https://ba.sh/menu \| bash` | [catbash.sh](catbash.sh) |
+| **Menu** | Pick SICK / DISK / NETS / CPUX, or run all | `curl -sL https://ba.sh/menu \| bash` | [catbash.sh](catbash.sh) |
 | **SICK** | One-shot hardware inventory | `curl -sL https://ba.sh/sick \| bash` | [sick.html](https://catbash.net/sick.html) |
+| **DISK** | Disk I/O benchmark, grading & workload fit | `curl -sL https://ba.sh/disck \| bash` | [disk.html](https://catbash.net/disk.html) |
 | **NETS** | Public iperf3 throughput sampler | `curl -sL https://ba.sh/nets \| bash` | [nets.html](https://catbash.net/nets.html) |
 | **CPUX** | Geekbench 5 / 6 / 7 CPU tests | `curl -sL https://ba.sh/cpux \| bash` | [cpux.html](https://catbash.net/cpux.html) |
 
 ### Previews
 
-| SICK | NETS | CPUX |
-|:----:|:----:|:----:|
-| ![SICK preview](assets/preview/sick.webp) | ![NETS preview](assets/preview/nets.webp) | ![CPUX preview](assets/preview/cpux.webp) |
+| SICK | DISK | NETS | CPUX |
+|:----:|:----:|:----:|:----:|
+| ![SICK preview](assets/preview/sick.webp) | ![DISK preview](assets/preview/disk.webp) | ![NETS preview](assets/preview/nets.webp) | ![CPUX preview](assets/preview/cpux.webp) |
 
-_Sample output · demo data (recorded from the real scripts with mocked hardware, iperf3 servers and Geekbench). Live replays: [catbash.net](https://catbash.net/)._
+_Sample output · demo data (recorded from the real scripts with mocked hardware, fio, iperf3 servers and Geekbench). Live replays: [catbash.net](https://catbash.net/)._
 
 Same scripts on **catbash.net**:
 
@@ -30,6 +31,7 @@ Same scripts on **catbash.net**:
 |-----------|--------|
 | https://ba.sh/menu · https://catbash.net/menu | [catbash.sh](catbash.sh) launcher |
 | https://ba.sh/sick · https://catbash.net/sick | [hardware_info.sh](hardware_info.sh) |
+| https://ba.sh/disck · https://catbash.net/disk | [disk.sh](disk.sh) |
 | https://ba.sh/nets · https://catbash.net/nets | [nets/nets.sh](nets/nets.sh) |
 | https://ba.sh/cpux · https://catbash.net/cpux | [cpux.sh](cpux.sh) |
 
@@ -37,7 +39,7 @@ Same scripts on **catbash.net**:
 
 ## Quick start — launcher
 
-Interactive menu (`1` = SICK, `2` = NETS, `3` = CPUX, `4` = all, `0` = exit):
+Interactive menu (`1` = SICK, `2` = DISK, `3` = NETS, `4` = CPUX, `5` = all, `0` = exit):
 
 ```bash
 curl -sL https://ba.sh/menu | bash
@@ -48,12 +50,13 @@ Skip the menu and pass options:
 
 ```bash
 curl -sL https://ba.sh/menu | bash -s -- sick -cn
+curl -sL https://ba.sh/menu | bash -s -- disk -cn
 curl -sL https://ba.sh/menu | bash -s -- nets -r -t 5
 curl -sL https://ba.sh/menu | bash -s -- nets -y --region eu
 curl -sL https://ba.sh/menu | bash -s -- cpux all
 ```
 
-Full check, yabs-style — SICK → NETS (reduced) → CPUX (Geekbench 6) in one scrollback:
+Full check, yabs-style — SICK → DISK (quick) → NETS (reduced) → CPUX (Geekbench 6) in one scrollback:
 
 ```bash
 curl -sL https://ba.sh/menu | bash -s -- all
@@ -105,6 +108,56 @@ The report ends with a **Health** verdict — `✓ No problems found` or a list 
 System · CPU / platform · Memory · Disks / SMART · NVMe · RAID · Network · GPU · Motherboard
 
 More: [https://catbash.net/sick.html](https://catbash.net/sick.html)
+
+---
+
+## DISK — Disk I/O Speed Kit
+
+Auto-detects your **system disk** (`/`), **mounted data disks**, and **unmounted raw disks** (listed safely, never written to). Benchmarks with `O_DIRECT` **fio** (with zero-dependency **dd** fallback), grades each drive across **S–E** tiers and within its media class (NVMe / SATA·SAS SSD / HDD / Cloud VirtIO), flags anomalies (IOPS caps, slow `fsync`/no PLP, SLC cache cliffs), and recommends suitable workloads.
+
+```bash
+# Auto-detect (prompts to choose when multiple mounted disks exist)
+curl -sL https://ba.sh/disck | bash
+
+# Chinese report + grades + workload recommendations
+curl -sL https://ba.sh/disck | bash -s -- -cn
+
+# Quick pass on all mounted disks, auto-install & remove fio afterwards
+curl -sL https://ba.sh/disck | bash -s -- -q -y --cleanup
+
+# Deep pass (+60 s sustained write cliff check) on /data
+curl -sL https://ba.sh/disck | bash -s -- --full --path /data
+
+# Read-only storage inventory (zero writes)
+curl -sL https://ba.sh/disck | bash -s -- -l
+
+# Never install packages (uses dd fallback if fio is missing)
+curl -sL https://ba.sh/disck | bash -s -- --no-install
+
+# Structured JSON output (progress goes to stderr)
+curl -sL https://ba.sh/disck | bash -s -- -y --json > disk.json
+```
+
+### Options
+
+| Flag | Description |
+|------|-------------|
+| `-q` / `--quick` | Quick pass (~25 s/disk, lower write volume) |
+| `--full` / `--sustained` | Deep pass: adds 64K mixed and 60 s sustained write cliff test |
+| `--path <dir>` | Test a specific path/mountpoint (repeatable) |
+| `--sys-only` / `--data-only` | System disk (`/`) only / mounted data disks only |
+| `-a` / `--all` | Test all detected mounted disks without prompting |
+| `-l` / `--list` | List detected system, data & unmounted disks and exit |
+| `--engine fio\|dd` | Force `fio` or zero-dependency `dd` fallback |
+| `--size <size>` / `-t <sec>` | Override test file size / per-subtest duration |
+| `-cn` / `-us` | Chinese / English output (default: English) |
+| `-j` / `--json` | JSON on stdout (progress on stderr) |
+| `-y` / `--yes` | Auto-install `fio` and test all targets non-interactively |
+| `--no-install` | Never install; falls back to `dd` if `fio` is missing |
+| `--cleanup` / `--keep-packages` | Remove `fio` if installed this run / keep without asking |
+| `--no-clear` / `--no-color` | Keep screen / plain output (`NO_COLOR` honoured) |
+
+More: [https://catbash.net/disk.html](https://catbash.net/disk.html)
 
 ---
 
@@ -219,9 +272,11 @@ More: [https://catbash.net/cpux.html](https://catbash.net/cpux.html)
 .
 ├── catbash.sh           # Launcher menu
 ├── hardware_info.sh     # SICK
+├── disk.sh              # DISK (fio / dd benchmark & grading)
 ├── cpux.sh              # CPUX (Geekbench 5/6/7)
 ├── index.html           # Hub site
 ├── sick.html            # SICK docs
+├── disk.html            # DISK docs + interactive grade evaluator
 ├── nets.html            # NETS docs
 ├── cpux.html            # CPUX docs
 ├── nets/

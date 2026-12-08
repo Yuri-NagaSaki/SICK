@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Demo stub for fio: emits realistic fio-3.36 JSON quickly for catlab-01 demos.
+# Distinguishes system disk (NVMe RAID1, Grade S) vs data disk (12T HDD, Grade D)
+# from the temp dir slug (.catbash-disk-test.sys.* vs .catbash-disk-test.data.*).
+if [[ "$*" == *"--version"* ]]; then
+  echo "fio-3.36"
+  exit 0
+fi
+
+# Parse args
+file="" rw="" bs="" qd=1 fdatasync=0 is_probe=0
+for a in "$@"; do
+  case "$a" in
+    --name=probe)   is_probe=1 ;;
+    --filename=*)   file="${a#*=}" ;;
+    --rw=*)         rw="${a#*=}" ;;
+    --bs=*)         bs="${a#*=}" ;;
+    --iodepth=*)    qd="${a#*=}" ;;
+    --fdatasync=1)  fdatasync=1 ;;
+  esac
+done
+
+if ((is_probe)); then
+  echo '{"fio version":"fio-3.36","jobs":[{"jobname":"probe"}]}'
+  exit 0
+fi
+
+# Brief delay so the spinner animates naturally in recordings
+sleep 0.35
+
+tier="nvme"
+if [[ "$file" == *".data."* ]]; then
+  tier="hdd"
+fi
+
+emit_json() {
+  local rb="$1" rbw="$2" ri="$3" rlat="$4" rp99="$5"
+  local wb="$6" wbw="$7" wi="$8" wlat="$9" wp99="${10}"
+  local si="${11:-0}" slat="${12:-0}" sp99="${13:-0}"
+  cat <<JSON
+{
+  "fio version" : "fio-3.36",
+  "jobs" : [
+    {
+      "jobname" : "job",
+      "read" : {
+        "io_bytes" : ${rb},
+        "bw_bytes" : ${rbw},
+        "iops" : ${ri},
+        "clat_ns" : {
+          "mean" : ${rlat},
+          "percentile" : {
+            "99.000000" : ${rp99}
+          }
+        }
+      },
+      "write" : {
+        "io_bytes" : ${wb},
+        "bw_bytes" : ${wbw},
+        "iops" : ${wi},
+        "clat_ns" : {
+          "mean" : ${wlat},
+          "percentile" : {
+            "99.000000" : ${wp99}
+          }
+        }
+      },
+      "sync" : {
+        "total_ios" : 0,
+        "lat_ns" : {
+          "mean" : ${slat},
+          "N" : ${si},
+          "percentile" : {
+            "99.000000" : ${sp99}
+          }
+        }
+      }
+    }
+  ]
+}
+JSON
+}
+
+if [[ "$tier" == "nvme" ]]; then
+  # Enterprise NVMe RAID1 (SAMSUNG MZQL23T8HCLS-00A07): Grade S
+  case "${rw}:${bs}:${qd}:${fdatasync}" in
+    write:1m:8:0)    emit_json 0 0 0 0 0 2147483648 3140000000 3140 2450000 4100000 ;;
+    read:1m:8:0)     emit_json 2147483648 4820000000 4820 1620000 2850000 0 0 0 0 0 ;;
+    write:1m:1:0)    emit_json 0 0 0 0 0 1073741824 1980000000 1980 510000 840000 ;;
+    read:1m:1:0)     emit_json 1073741824 2410000000 2410 410000 620000 0 0 0 0 0 ;;
+    randread:4k:1:0) emit_json 470000000 78400000 19140 48000 92000 0 0 0 0 0 ;;
+    randwrite:4k:1:0)emit_json 0 0 0 0 0 1290000000 215000000 52490 18000 42000 ;;
+    randread:4k:32:0)emit_json 7080000000 1180000000 288085 108000 240000 0 0 0 0 0 ;;
+    randwrite:4k:32:0)emit_json 0 0 0 0 0 5652000000 942000000 229980 136000 310000 ;;
+    randrw:4k:32:0)  emit_json 4272000000 712000000 173828 120000 290000 1830000000 305000000 74462 98000 310000 ;;
+    write:4k:1:1)    emit_json 0 0 0 0 0 460800000 76800000 18750 14000 24000 112500 39000 88000 ;;
+    *)               emit_json 536870912 1800000000 28125 220000 510000 536870912 1400000000 21875 260000 610000 ;;
+  esac
+else
+  # Enterprise 7200RPM SATA HDD RAID1 (TOSHIBA MG07ACA14TE): Grade D, Good in class
+  case "${rw}:${bs}:${qd}:${fdatasync}" in
+    write:1m:8:0)    emit_json 0 0 0 0 0 680000000 192000000 192 41200000 68000000 ;;
+    read:1m:8:0)     emit_json 850000000 238000000 238 33400000 52000000 0 0 0 0 0 ;;
+    write:1m:1:0)    emit_json 0 0 0 0 0 560000000 176000000 176 5680000 9400000 ;;
+    read:1m:1:0)     emit_json 690000000 224000000 224 4460000 7800000 0 0 0 0 0 ;;
+    randread:4k:1:0) emit_json 2700000 450000 110 9100000 19400000 0 0 0 0 0 ;;
+    randwrite:4k:1:0)emit_json 0 0 0 0 0 2200000 370000 90 11100000 24500000 ;;
+    randread:4k:32:0)emit_json 5200000 860000 210 152000000 295000000 0 0 0 0 0 ;;
+    randwrite:4k:32:0)emit_json 0 0 0 0 0 4500000 750000 183 174000000 320000000 ;;
+    randrw:4k:32:0)  emit_json 3100000 520000 127 162000000 310000000 1300000 220000 54 180000000 340000000 ;;
+    write:4k:1:1)    emit_json 0 0 0 0 0 1800000 300000 73 1200000 2400000 440 12500000 21200000 ;;
+    *)               emit_json 268435456 95000000 1480 21000000 48000000 268435456 82000000 1280 24000000 56000000 ;;
+  esac
+fi

@@ -11,18 +11,19 @@
 
 | 工具 | 作用 | 一键运行 | 文档 |
 |------|------|----------|------|
-| **主菜单** | 交互选择 SICK / NETS / CPUX，或一键全测 | `curl -sL https://ba.sh/menu \| bash` | [catbash.sh](catbash.sh) |
+| **主菜单** | 交互选择 SICK / DISK / NETS / CPUX，或一键全测 | `curl -sL https://ba.sh/menu \| bash` | [catbash.sh](catbash.sh) |
 | **SICK** | 一次性硬件盘点 | `curl -sL https://ba.sh/sick \| bash` | [sick.html](https://catbash.net/sick.html) |
+| **DISK** | 磁盘读写测速、盘质评级与场景推荐 | `curl -sL https://ba.sh/disck \| bash` | [disk.html](https://catbash.net/disk.html) |
 | **NETS** | 公网 iperf3 吞吐采样 | `curl -sL https://ba.sh/nets \| bash` | [nets.html](https://catbash.net/nets.html) |
 | **CPUX** | Geekbench 5 / 6 / 7 CPU 跑分 | `curl -sL https://ba.sh/cpux \| bash` | [cpux.html](https://catbash.net/cpux.html) |
 
 ### 预览
 
-| SICK | NETS | CPUX |
-|:----:|:----:|:----:|
-| ![SICK 预览](assets/preview/sick.webp) | ![NETS 预览](assets/preview/nets.webp) | ![CPUX 预览](assets/preview/cpux.webp) |
+| SICK | DISK | NETS | CPUX |
+|:----:|:----:|:----:|:----:|
+| ![SICK 预览](assets/preview/sick.webp) | ![DISK 预览](assets/preview/disk.webp) | ![NETS 预览](assets/preview/nets.webp) | ![CPUX 预览](assets/preview/cpux.webp) |
 
-_示例输出 · 演示数据（真实脚本在模拟硬件、iperf3 服务端与 Geekbench 下录制）。在线回放见 [catbash.net](https://catbash.net/)。_
+_示例输出 · 演示数据（真实脚本在模拟硬件、fio、iperf3 服务端与 Geekbench 下录制）。在线回放见 [catbash.net](https://catbash.net/)。_
 
 **catbash.net** 上的对应短链：
 
@@ -30,6 +31,7 @@ _示例输出 · 演示数据（真实脚本在模拟硬件、iperf3 服务端�
 |------|------|
 | https://ba.sh/menu · https://catbash.net/menu | [catbash.sh](catbash.sh) 主菜单 |
 | https://ba.sh/sick · https://catbash.net/sick | [hardware_info.sh](hardware_info.sh) |
+| https://ba.sh/disck · https://catbash.net/disk | [disk.sh](disk.sh) |
 | https://ba.sh/nets · https://catbash.net/nets | [nets/nets.sh](nets/nets.sh) |
 | https://ba.sh/cpux · https://catbash.net/cpux | [cpux.sh](cpux.sh) |
 
@@ -37,7 +39,7 @@ _示例输出 · 演示数据（真实脚本在模拟硬件、iperf3 服务端�
 
 ## 快速开始 — 主菜单
 
-交互菜单（`1` = SICK，`2` = NETS，`3` = CPUX，`4` = 全部，`0` = 退出）：
+交互菜单（`1` = SICK，`2` = DISK，`3` = NETS，`4` = CPUX，`5` = 全部，`0` = 退出）：
 
 ```bash
 curl -sL https://ba.sh/menu | bash
@@ -48,12 +50,13 @@ curl -sL https://ba.sh/menu | bash
 
 ```bash
 curl -sL https://ba.sh/menu | bash -s -- sick -cn
+curl -sL https://ba.sh/menu | bash -s -- disk -cn
 curl -sL https://ba.sh/menu | bash -s -- nets -r -t 5
 curl -sL https://ba.sh/menu | bash -s -- nets -y --region eu
 curl -sL https://ba.sh/menu | bash -s -- cpux all
 ```
 
-一键全测（类似 yabs）：SICK → NETS（精简）→ CPUX（Geekbench 6），结果在同一屏滚动输出：
+一键全测（类似 yabs）：SICK → DISK（快速）→ NETS（精简）→ CPUX（Geekbench 6），结果在同一屏滚动输出：
 
 ```bash
 curl -sL https://ba.sh/menu | bash -s -- all
@@ -105,6 +108,56 @@ curl -sL https://ba.sh/sick | bash -s -- --json
 系统 · CPU / 平台 · 内存 · 磁盘 / SMART · NVMe · RAID · 网卡 · 显卡 · 主板
 
 更多：[https://catbash.net/sick.html](https://catbash.net/sick.html)
+
+---
+
+## DISK — 磁盘读写与盘质评估
+
+自动区分**系统盘**（`/`）、**已挂载数据盘**与**未挂载裸盘**（仅展示、绝不写入）。优先以 `O_DIRECT` 运行 **fio**（缺依赖或 `--no-install` 时自动回退零依赖 **dd**），同时输出 **S–E 绝对评级**与**同类介质评价**（NVMe / SATA·SAS SSD / HDD / 云盘），自动标出异常（云盘 IOPS 限速、无 PLP 刷盘慢、SLC 缓存掉速），并推荐适用业务场景。
+
+```bash
+# 自动识别系统盘与数据盘（多盘时交互选择）
+curl -sL https://ba.sh/disck | bash
+
+# 中文报告、评级与适用场景建议
+curl -sL https://ba.sh/disck | bash -s -- -cn
+
+# 快速全测所有挂载盘；缺 fio 自动安装，测完自动卸载
+curl -sL https://ba.sh/disck | bash -s -- -q -y --cleanup
+
+# 仅对 /data 执行深度测试（含 60 秒持续写掉速检测）
+curl -sL https://ba.sh/disck | bash -s -- --full --path /data
+
+# 只读扫描（零写入，列出系统盘、数据盘与未挂载裸盘）
+curl -sL https://ba.sh/disck | bash -s -- -l -cn
+
+# 绝不装包（无 fio 时走 dd 回退模式）
+curl -sL https://ba.sh/disck | bash -s -- --no-install
+
+# JSON 结果（进度输出到 stderr）
+curl -sL https://ba.sh/disck | bash -s -- -y --json > disk.json
+```
+
+### 参数
+
+| 参数 | 说明 |
+|------|------|
+| `-q` / `--quick` | 快速模式（约 25 秒/盘，写入量更低） |
+| `--full` / `--sustained` | 深度模式：增加 64K 混合读写与 60 秒持续写掉速检测 |
+| `--path <目录>` | 仅测试指定目录 / 挂载点（可多次传入） |
+| `--sys-only` / `--data-only` | 仅测系统盘（`/`）/ 仅测已挂载数据盘 |
+| `-a` / `--all` | 直接测试全部已挂载盘，不弹选择菜单 |
+| `-l` / `--list` | 仅列出系统盘、数据盘与未挂载盘后退出（零写入） |
+| `--engine fio\|dd` | 强制使用 `fio` 或零依赖 `dd` 引擎 |
+| `--size <大小>` / `-t <秒>` | 覆盖测试文件大小 / 每项子测试秒数 |
+| `-cn` / `-us` | 中文 / 英文输出（默认英文） |
+| `-j` / `--json` | stdout 输出 JSON（进度走 stderr） |
+| `-y` / `--yes` | 非交互：自动安装缺失 `fio` 并测试全部目标 |
+| `--no-install` | 绝不装包；缺 `fio` 自动回退 `dd` |
+| `--cleanup` / `--keep-packages` | 本次安装的 `fio` 测完自动卸载 / 保留且不询问 |
+| `--no-clear` / `--no-color` | 不清屏 / 无颜色（支持 `NO_COLOR`） |
+
+更多：[https://catbash.net/disk.html](https://catbash.net/disk.html)
 
 ---
 
@@ -219,9 +272,11 @@ curl -sL https://ba.sh/cpux | bash -s -- --fetch https://browser.geekbench.com/v
 .
 ├── catbash.sh           # 主菜单
 ├── hardware_info.sh     # SICK
+├── disk.sh              # DISK（磁盘读写与盘质评估）
 ├── cpux.sh              # CPUX（Geekbench 5/6/7）
 ├── index.html           # 官网首页
 ├── sick.html            # SICK 介绍
+├── disk.html            # DISK 介绍与评级试算
 ├── nets.html            # NETS 介绍
 ├── cpux.html            # CPUX 介绍
 ├── nets/

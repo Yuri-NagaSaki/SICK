@@ -63,7 +63,7 @@
   <div class="wrap nav-in">
     <a class="brand" href="/" aria-label="Catbash · 猫脚本"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path class="logo-head" d="M5 13.5 6 3.5l7 5.5h6l7-5.5 1 10V23a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6z"/><path class="logo-ps" d="M10.5 15.5 14 18.5l-3.5 3M16.5 22h5"/></svg><span class="name">Catbash</span><span class="alt">猫脚本</span></a>
     <nav class="nav-links" aria-label="Tools">
-      <a href="/sick.html">SICK</a><a href="/nets.html" aria-current="page">NETS</a><a href="/cpux.html">CPUX</a>
+      <a href="/sick.html">SICK</a><a href="/disk.html">DISK</a><a href="/nets.html" aria-current="page">NETS</a><a href="/cpux.html">CPUX</a>
     </nav>
     <div class="nav-tools">
       <a class="icon-btn gh" href="https://github.com/Yuri-NagaSaki/SICK" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></a>
@@ -235,11 +235,16 @@
       <span class="kicker" data-en="More tools" data-zh="其他工具">More tools</span>
       <h2 data-en="The rest of the kit." data-zh="工具箱里的其他工具。">The rest of the kit.</h2>
     </div>
-    <div class="grid grid-3">
+    <div class="grid grid-2">
       <a class="card next" href="/sick.html">
         <span class="tool-top"><span class="chip">SICK</span><span class="full">Server Info &amp; Check Kit</span></span>
         <p data-en="One-shot hardware inventory: CPU, memory per DIMM, disks &amp;amp; SMART, NVMe, RAID, NICs, GPU." data-zh="一次性硬件盘点：CPU、逐条内存、硬盘与 SMART、NVMe、RAID、网卡、显卡。">One-shot hardware inventory: CPU, memory per DIMM, disks &amp; SMART, NVMe, RAID, NICs, GPU.</p>
         <span class="more" data-en="SICK docs" data-zh="SICK 文档">SICK docs</span>
+      </a>
+      <a class="card next" href="/disk.html">
+        <span class="tool-top"><span class="chip">DISK</span><span class="full">Disk I/O Speed Kit</span></span>
+        <p data-en="System &amp;amp; data disk fio/dd benchmarks with NVMe/SSD/HDD grading and workload recommendations." data-zh="自动区分系统盘与数据盘的 fio/dd 测速，附盘质评级与适用场景建议。">System &amp; data disk fio/dd benchmarks with NVMe/SSD/HDD grading and workload recommendations.</p>
+        <span class="more" data-en="DISK docs" data-zh="DISK 文档">DISK docs</span>
       </a>
       <a class="card next" href="/cpux.html">
         <span class="tool-top"><span class="chip">CPUX</span><span class="full">CPU eXaminer</span></span>
@@ -248,7 +253,7 @@
       </a>
       <a class="card next" href="/#launcher">
         <span class="tool-top"><span class="chip">MENU</span><span class="full">catbash.sh launcher</span></span>
-        <p data-en="Pick a tool from a menu — or run &lt;code&gt;all&lt;/code&gt;: SICK → NETS → CPUX in one scrollback." data-zh="从菜单选择工具——或运行 &lt;code&gt;all&lt;/code&gt;：SICK → NETS → CPUX 一次跑完。">Pick a tool from a menu — or run <code>all</code>: SICK → NETS → CPUX in one scrollback.</p>
+        <p data-en="Pick a tool from a menu — or run &lt;code&gt;all&lt;/code&gt;: SICK → DISK → NETS → CPUX in one scrollback." data-zh="从菜单选择工具——或运行 &lt;code&gt;all&lt;/code&gt;：SICK → DISK → NETS → CPUX 一次跑完。">Pick a tool from a menu — or run <code>all</code>: SICK → DISK → NETS → CPUX in one scrollback.</p>
         <span class="more" data-en="Launcher" data-zh="启动菜单">Launcher</span>
       </a>
     </div>
@@ -267,6 +272,7 @@
           <h2 data-en="Tools" data-zh="工具">Tools</h2>
           <ul>
             <li><a href="/sick.html">SICK</a></li>
+            <li><a href="/disk.html">DISK</a></li>
             <li><a href="/nets.html">NETS</a></li>
             <li><a href="/cpux.html">CPUX</a></li>
             <li><a href="/#launcher"><span data-en="Launcher menu" data-zh="启动菜单">Launcher menu</span></a></li>
@@ -276,8 +282,8 @@
           <h2 data-en="Short links" data-zh="短链">Short links</h2>
           <ul class="mono">
             <li>ba.sh/menu · /sick</li>
-            <li>ba.sh/nets · /cpux</li>
-            <li>catbash.net/menu · …</li>
+            <li>ba.sh/disck · /nets</li>
+            <li>ba.sh/cpux · catbash.net/…</li>
           </ul>
         </div>
         <div>

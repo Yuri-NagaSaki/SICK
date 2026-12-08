@@ -78,6 +78,90 @@ echo "nets.sh — endpoint catalog parser"
   exit $((fail > 0))
 ) || fail=$((fail + 1))
 
+echo "disk.sh — fio & dd parsers"
+(
+  load "$ROOT/disk.sh"
+  check "fio3 mix json" \
+    "ok|715.83|174762.7|0.124|0.312|4294967296|306.78|74898.3|0.092|0.265|1840700269|0|0.000|0.000" \
+    "$(parse_fio_json <"$FX/disk/fio3_nvme_mix.json")"
+  check "fio3 sync fsync json" \
+    "ok|0.00|0.0|0.000|0.000|0|81.92|20000.0|0.014|0.025|491520000|120000|0.036|0.085" \
+    "$(parse_fio_json <"$FX/disk/fio3_sync_fsync.json")"
+  check "fio2 legacy _us json" \
+    "ok|532.48|130000.0|0.241|0.620|536870912|0.00|0.0|0.000|0.000|0|0|0.000|0.000" \
+    "$(parse_fio_json <"$FX/disk/fio2_legacy.json")"
+  check "fio broken json" \
+    "fail|0|0|0|0|0|0|0|0|0|0|0|0|0" \
+    "$(printf '{not json\n' | parse_fio_json)"
+  check "fio bw log drop" \
+    "ok|2975.0|420.0|415.0|85.9|80.2" \
+    "$(parse_fio_bw_log <"$FX/disk/fio_bw_drop.log")"
+  check "fio bw log steady" \
+    "ok|2510.0|2498.3|2490.0|0.5|0.4" \
+    "$(parse_fio_bw_log <"$FX/disk/fio_bw_steady.log")"
+  check "dd gnu MB/s" "ok|434.89|536870912|1.2345" "$(parse_dd_output <"$FX/disk/dd_gnu_mb.txt")"
+  check "dd gnu GB/s" "ok|2500.00|536870912|0.2147" "$(parse_dd_output <"$FX/disk/dd_gnu_gb.txt")"
+  check "dd busybox"  "ok|214.75|536870912|2.5000" "$(parse_dd_output <"$FX/disk/dd_busybox.txt")"
+  check "dd failed"   "fail|0|0|0"                 "$(printf 'dd: error\n' | parse_dd_output)"
+  exit $((fail > 0))
+) || fail=$((fail + 1))
+
+echo "disk.sh — media classifier & grading engine"
+(
+  load "$ROOT/disk.sh"
+  check "media nvme gen4" \
+    "nvme|NVMe (PCIe 4.0 x4)|PCIe 4.0 x4" \
+    "$(classify_media_fields nvme0n1 nvme 0 "SAMSUNG PM9A3" "" "/sys/devices/pci/nvme0" "16.0 GT/s PCIe" "4" "" "" bare-metal ext4)"
+  check "media nvme raid1" \
+    "raid_nvme|NVMe RAID1 (PCIe 4.0 x4)|PCIe 4.0 x4" \
+    "$(classify_media_fields nvme0n1 nvme 0 "SAMSUNG PM9A3" "" "/sys/devices/pci/nvme0" "16.0 GT/s PCIe" "4" "" "raid1" bare-metal ext4)"
+  check "media sata ssd" \
+    "sata_ssd|SATA SSD (6.0 Gbps)|6.0 Gbps" \
+    "$(classify_media_fields sda sata 0 "Samsung SSD 870 EVO" "ATA" "/sys/devices/ata1" "" "" "6.0 Gbps" "" bare-metal ext4)"
+  check "media sata hdd" \
+    "hdd|SATA HDD|" \
+    "$(classify_media_fields sdb sata 1 "TOSHIBA MG07ACA14TE" "ATA" "/sys/devices/ata2" "" "" "" "" bare-metal xfs)"
+  check "media qemu virtio (ignores rota=1)" \
+    "cloud_virt|VirtIO / QEMU|" \
+    "$(classify_media_fields sda "" 1 "QEMU HARDDISK" "QEMU" "/sys/devices/pci/virtio2/host1/block/sda" "" "" "" "" kvm ext4)"
+  check "media container overlay" \
+    "container|Container FS (overlay)|" \
+    "$(classify_media_fields "" "" "" "" "" "" "" "" "" "" docker overlay)"
+
+  # Grading & suitability
+  check "grade enterprise nvme -> S" \
+    "S|0|excellent|enterprise_nvme||rec|rec|rec|rec|rec" \
+    "$(evaluate_disk_metrics nvme fio 1 3840755982336 4800 3100 0.04 0.09 300000 240000 260000 18000 0.12 -1 0)"
+  check "grade consumer nvme low fsync -> A + low_sync_plp" \
+    "A|0|good|nvme|low_sync_plp|ok|rec|rec|rec|rec" \
+    "$(evaluate_disk_metrics nvme fio 1 1000204886016 3200 2200 0.07 0.18 140000 95000 80000 450 2.5 -1 0)"
+  check "grade throttled nvme -> B below_par" \
+    "B|0|below_par|sata_ssd||ok|rec|rec|rec|rec" \
+    "$(evaluate_disk_metrics nvme fio 1 500107862016 550 480 0.35 0.90 25000 20000 18000 700 1.8 -1 0)"
+  check "grade good sata ssd -> B good" \
+    "B|0|good|sata_ssd||ok|rec|rec|rec|rec" \
+    "$(evaluate_disk_metrics sata_ssd fio 1 1000204886016 540 505 0.18 0.45 72000 58000 45000 850 1.4 -1 0)"
+  check "grade cloud iops-capped -> C + iops_capped" \
+    "C|0|below_par|entry_ssd|iops_capped|no|ok|rec|rec|rec" \
+    "$(evaluate_disk_metrics cloud_virt fio 1 107374182400 450 380 0.90 2.20 3000 3000 2900 400 3.0 -1 0)"
+  check "grade healthy 7200rpm hdd -> D good, good for media/cold" \
+    "D|0|good|hdd||no|no|ok|ok|rec" \
+    "$(evaluate_disk_metrics hdd fio 1 14000519643136 210 185 8.5 22.0 190 165 160 65 16.0 -1 0)"
+  check "grade 6T virtio storage hdd -> D normal" \
+    "D|0|normal|hdd||no|no|ok|ok|rec" \
+    "$(evaluate_disk_metrics cloud_virt fio 1 6442450944000 190 160 9.0 25.0 180 150 140 55 18.0 -1 0)"
+  check "grade broken/severely poor -> E + severe_poor" \
+    "E|0|poor|degraded|severe_poor|no|no|no|no|no" \
+    "$(evaluate_disk_metrics sata_ssd fio 1 500107862016 28 19 42.0 180.0 60 40 45 15 90.0 -1 0)"
+  check "grade sustained drop + buffered warning" \
+    "A|0|good|nvme|buffered_io,sustained_drop|rec|rec|rec|ok|rec" \
+    "$(evaluate_disk_metrics nvme fio 0 1000204886016 2600 1900 0.08 0.20 110000 85000 75000 2200 0.6 72.0 0)"
+  check "grade dd fallback estimated" \
+    "B|1|normal|sata_ssd|dd_fallback|ok|rec|rec|rec|rec" \
+    "$(evaluate_disk_metrics cloud_virt dd 1 64424509440 480 410 0 0 0 0 0 320 3.1 -1 0)"
+  exit $((fail > 0))
+) || fail=$((fail + 1))
+
 if command -v node >/dev/null 2>&1; then
   echo "worker.js — server-side parser (must agree with cpux.sh)"
   node --input-type=module -e '

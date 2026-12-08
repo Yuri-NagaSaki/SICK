@@ -1,28 +1,35 @@
 #!/usr/bin/env bash
 #
-# 猫脚本 / Catbash — interactive launcher for SICK + NETS + CPUX
+# 猫脚本 / Catbash — interactive launcher for SICK + DISK + NETS + CPUX
 #
 # Usage:
 #   curl -sL https://catbash.net/menu | bash
 #   curl -sL https://catbash.net/catbash | bash
 #   ./catbash.sh              # menu
 #   ./catbash.sh sick [args]  # run SICK directly
+#   ./catbash.sh disk [args]  # run DISK directly
 #   ./catbash.sh nets [args]  # run NETS directly
 #   ./catbash.sh cpux [args]  # run CPUX directly
-#   ./catbash.sh all [-cn]    # SICK → NETS (reduced) → CPUX (Geekbench 6)
+#   ./catbash.sh all [-cn]    # SICK → DISK (quick) → NETS (reduced) → CPUX (Geekbench 6)
 #   ./catbash.sh 1            # same as sick
-#   ./catbash.sh 2 -r -t 5    # NETS with args
-#   ./catbash.sh 3 all        # CPUX all versions
+#   ./catbash.sh 2 -cn        # DISK in Chinese
+#   ./catbash.sh 3 -r -t 5    # NETS with args
+#   ./catbash.sh 4 all        # CPUX all versions
 #
 set -uo pipefail
 
-VERSION="1.3.0"
+VERSION="1.4.0"
 
 # Prefer catbash short links; ba.sh as fallbacks
 SICK_URLS=(
   "https://catbash.net/sick"
   "https://ba.sh/sick"
   "https://raw.githubusercontent.com/Yuri-NagaSaki/SICK/main/hardware_info.sh"
+)
+DISK_URLS=(
+  "https://catbash.net/disk"
+  "https://ba.sh/disck"
+  "https://raw.githubusercontent.com/Yuri-NagaSaki/SICK/main/disk.sh"
 )
 NETS_URLS=(
   "https://catbash.net/nets"
@@ -75,21 +82,23 @@ clear_screen() {
 
 usage() {
   cat <<EOF
-猫脚本 / Catbash v${VERSION} — launcher for SICK, NETS & CPUX
+猫脚本 / Catbash v${VERSION} — launcher for SICK, DISK, NETS & CPUX
 
 Usage:
-  catbash.sh                 Interactive menu
-  catbash.sh sick [opts]     Run SICK (hardware inventory)
-  catbash.sh nets [opts]     Run NETS (iperf3 throughput)
-  catbash.sh cpux [opts]     Run CPUX (Geekbench 5/6/7)
-  catbash.sh all [-cn]       SICK → NETS (reduced) → CPUX (Geekbench 6)
-  catbash.sh 1|2|3|4 [opts]  Same as sick | nets | cpux | all
+  catbash.sh                   Interactive menu
+  catbash.sh sick [opts]       Run SICK (hardware inventory)
+  catbash.sh disk [opts]       Run DISK (disk I/O benchmark & grade)
+  catbash.sh nets [opts]       Run NETS (iperf3 throughput)
+  catbash.sh cpux [opts]       Run CPUX (Geekbench 5/6/7)
+  catbash.sh all [-cn]         SICK → DISK (quick) → NETS (reduced) → CPUX (GB6)
+  catbash.sh 1|2|3|4|5 [opts]  Same as sick | disk | nets | cpux | all
   catbash.sh -h | --help
   catbash.sh -v | --version
 
 One-liner:
   curl -sL https://ba.sh/menu | bash
   curl -sL https://catbash.net/menu | bash
+  curl -sL https://ba.sh/menu | bash -s -- disk -cn
   curl -sL https://ba.sh/menu | bash -s -- nets -r
   curl -sL https://ba.sh/menu | bash -s -- cpux all
   curl -sL https://ba.sh/menu | bash -s -- all -cn
@@ -97,6 +106,7 @@ One-liner:
 Docs:
   https://catbash.net/          hub
   https://catbash.net/sick.html SICK
+  https://catbash.net/disk.html DISK
   https://catbash.net/nets.html NETS
   https://catbash.net/cpux.html CPUX
 EOF
@@ -112,6 +122,7 @@ local_script() {
   [[ -n "${CATBASH_LOCAL:-}" && -n "$SCRIPT_DIR" ]] || return 1
   case "$1" in
     sick) LOCAL_PATH="$SCRIPT_DIR/hardware_info.sh" ;;
+    disk) LOCAL_PATH="$SCRIPT_DIR/disk.sh" ;;
     nets) LOCAL_PATH="$SCRIPT_DIR/nets/nets.sh" ;;
     cpux) LOCAL_PATH="$SCRIPT_DIR/cpux.sh" ;;
     *) return 1 ;;
@@ -134,6 +145,7 @@ run_remote() {
 
   case "$name" in
     sick) urls=("${SICK_URLS[@]}") ;;
+    disk) urls=("${DISK_URLS[@]}") ;;
     nets) urls=("${NETS_URLS[@]}") ;;
     cpux) urls=("${CPUX_URLS[@]}") ;;
     *) err "Unknown tool: $name"; return 1 ;;
@@ -170,7 +182,7 @@ run_remote() {
 
 step_banner() { # n name detail
   echo
-  printf '%s-- %sstep %s/3%s %s %s%s %s%s ----------------------------------------%s\n' \
+  printf '%s-- %sstep %s/4%s %s %s%s %s%s ----------------------------------------%s\n' \
     "$C_BAR" "$C_DIM" "$1" "$NC" "$(chip "$2")" "$C_DIM" "$DOT" "$3" "$C_BAR" "$NC"
 }
 
@@ -190,9 +202,11 @@ run_all() {
   clear_screen
   step_banner 1 SICK "hardware inventory"
   run_remote sick ${lang:+"$lang"} || rc=1
-  step_banner 2 NETS "iperf3, reduced endpoint set"
+  step_banner 2 DISK "disk I/O benchmark, quick pass"
+  run_remote disk -q -y ${lang:+"$lang"} || rc=1
+  step_banner 3 NETS "iperf3, reduced endpoint set"
   run_remote nets -r || rc=1
-  step_banner 3 CPUX "Geekbench 6"
+  step_banner 4 CPUX "Geekbench 6"
   run_remote cpux 6 -y ${lang:+"$lang"} || rc=1
   local el=$((SECONDS - t0))
   echo
@@ -213,9 +227,10 @@ print_menu() {
   printf '%s %sv%s%s %s%s Linux server toolkit%s\n' "$(chip "猫脚本 Catbash")" "$BOLD" "$VERSION" "$NC" "$C_DIM" "$DOT" "$NC"
   echo
   menu_item 1 SICK "Server Info & Check Kit"     "hardware ${DOT} disks/SMART ${DOT} RAID ${DOT} NICs"
-  menu_item 2 NETS "Network Throughput Sampler"  "iperf3 send/recv ${DOT} NA / EU / APAC"
-  menu_item 3 CPUX "CPU eXaminer"                "Geekbench 5 / 6 / 7 ${DOT} single + multi"
-  menu_item 4 ALL  "Full check"                  "SICK → NETS (reduced) → CPUX (GB6)"
+  menu_item 2 DISK "Disk I/O Speed Kit"          "fio/dd ${DOT} sys + data disks ${DOT} grade & fit"
+  menu_item 3 NETS "Network Throughput Sampler"  "iperf3 send/recv ${DOT} NA / EU / APAC"
+  menu_item 4 CPUX "CPU eXaminer"                "Geekbench 5 / 6 / 7 ${DOT} single + multi"
+  menu_item 5 ALL  "Full check"                  "SICK → DISK (quick) → NETS (reduced) → CPUX (GB6)"
   printf '  %s%s%s  %s\n' "${C_ACC}${BOLD}" 0 "$NC" "Exit"
   echo
   printf '  %sNo daemons, nothing kept: downloads are removed after each run.%s\n' "$C_DIM" "$NC"
@@ -235,21 +250,22 @@ interactive_menu() {
   local choice rc
   if ! have_tty; then
     err "No interactive terminal. Pass a tool name instead:"
-    err "  curl -sL https://ba.sh/menu | bash -s -- sick|nets|cpux|all [options]"
+    err "  curl -sL https://ba.sh/menu | bash -s -- sick|disk|nets|cpux|all [options]"
     return 1
   fi
   while true; do
     clear_screen
     print_menu
-    read_tty "  Select [1-4, 0 = exit]: " || { echo; return 0; }
+    read_tty "  Select [1-5, 0 = exit]: " || { echo; return 0; }
     choice="${REPLY_TEXT//[[:space:]]/}"
     choice="${choice,,}"
     rc=0
     case "$choice" in
       1|sick|s)     clear_screen; run_remote sick; rc=$? ;;
-      2|nets|n)     clear_screen; run_remote nets; rc=$? ;;
-      3|cpux|c|cpu) clear_screen; run_remote cpux; rc=$? ;;
-      4|all|a)      run_all; rc=$? ;;
+      2|disk|d|io)  clear_screen; run_remote disk; rc=$? ;;
+      3|nets|n)     clear_screen; run_remote nets; rc=$? ;;
+      4|cpux|c|cpu) clear_screen; run_remote cpux; rc=$? ;;
+      5|all|a)      run_all; rc=$? ;;
       0|q|quit|exit) info "Bye."; return 0 ;;
       *)
         err "Invalid option: ${choice:-<empty>}"
@@ -275,9 +291,10 @@ main() {
     local cmd="${1,,}"; shift
     case "$cmd" in
       1|sick|s)     clear_screen; run_remote sick "$@"; exit $? ;;
-      2|nets|n)     clear_screen; run_remote nets "$@"; exit $? ;;
-      3|cpux|c|cpu) clear_screen; run_remote cpux "$@"; exit $? ;;
-      4|all|a)      run_all "$@"; exit $? ;;
+      2|disk|d|io)  clear_screen; run_remote disk "$@"; exit $? ;;
+      3|nets|n)     clear_screen; run_remote nets "$@"; exit $? ;;
+      4|cpux|c|cpu) clear_screen; run_remote cpux "$@"; exit $? ;;
+      5|all|a)      run_all "$@"; exit $? ;;
       *)
         err "Unknown command: $cmd"
         usage >&2

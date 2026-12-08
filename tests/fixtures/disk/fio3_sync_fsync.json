@@ -1,0 +1,38 @@
+{
+  "fio version" : "fio-3.36",
+  "jobs" : [
+    {
+      "jobname" : "job",
+      "read" : {
+        "io_bytes" : 0,
+        "bw_bytes" : 0,
+        "iops" : 0.0,
+        "clat_ns" : { "mean" : 0.0 }
+      },
+      "write" : {
+        "io_bytes" : 491520000,
+        "bw_bytes" : 81920000,
+        "iops" : 20000.0,
+        "clat_ns" : {
+          "mean" : 14000.0,
+          "percentile" : {
+            "99.000000" : 25000
+          }
+        }
+      },
+      "sync" : {
+        "total_ios" : 0,
+        "lat_ns" : {
+          "min" : 20000,
+          "max" : 400000,
+          "mean" : 36000.0,
+          "N" : 120000,
+          "percentile" : {
+            "50.000000" : 34000,
+            "99.000000" : 85000
+          }
+        }
+      }
+    }
+  ]
+}

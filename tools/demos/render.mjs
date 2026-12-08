@@ -15,7 +15,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const require = createRequire(import.meta.url);
 const T = require(join(root, "assets", "term.js"));
 
-const pages = ["index.html", "sick.html", "nets.html", "cpux.html"];
+const pages = ["index.html", "sick.html", "disk.html", "nets.html", "cpux.html"];
 const slot = /<!--demo:([\w.-]+)-->[\s\S]*?<!--\/demo-->/g;
 
 for (const page of pages) {

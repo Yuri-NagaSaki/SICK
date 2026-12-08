@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en" data-title-zh="DISK — 磁盘读写与盘质评估 | 猫脚本">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DISK — Disk I/O Speed Kit (fio / dd) | 猫脚本</title>
+<meta name="description" content="DISK: auto-detect Linux system and data disks (plus unmounted raw disks), benchmark with fio or dd bypassing page cache, grade by media class (NVMe/SSD/HDD/Cloud) and recommend workloads. Part of 猫脚本 / catbash.net.">
+<meta name="keywords" content="DISK, 猫脚本, fio, dd, disk benchmark, NVMe, SSD, HDD, IOPS, fsync, Linux, bash">
+<meta name="author" content="Yuri NagaSaki">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://catbash.net/disk.html">
+<!-- ?v= busts the browser favicon cache when the icon changes -->
+<link rel="icon" href="/favicon.ico?v=2" sizes="48x48">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="猫脚本 · Catbash">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:url" content="https://catbash.net/disk.html">
+<meta property="og:title" content="DISK — Disk I/O Speed Kit">
+<meta property="og:description" content="Auto-detect system &amp; data disks, run fio/dd benchmarks, grade NVMe/SSD/HDD/Cloud performance and recommend workloads.">
+<meta property="og:image" content="https://catbash.net/assets/tg-cover.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="DISK — Disk I/O Speed Kit">
+<meta name="twitter:description" content="Linux disk I/O benchmark, media grading and workload suitability. curl | bash. Part of 猫脚本.">
+<meta name="twitter:image" content="https://catbash.net/assets/tg-cover.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "DISK",
+  "alternateName": "Disk I/O Speed Kit",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Linux",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "license": "https://opensource.org/licenses/MIT",
+  "codeRepository": "https://github.com/Yuri-NagaSaki/SICK",
+  "url": "https://catbash.net/disk.html",
+  "description": "Linux disk I/O benchmark tool with system/data disk detection, fio/dd engines, media-aware grading and workload recommendations.",
+  "downloadUrl": "https://catbash.net/disk",
+  "installUrl": "https://catbash.net/disk",
+  "isPartOf": { "@type": "WebSite", "name": "猫脚本", "url": "https://catbash.net/" },
+  "sameAs": [
+    "https://ba.sh/disck",
+    "https://catbash.net/disk",
+    "https://raw.githubusercontent.com/Yuri-NagaSaki/SICK/main/disk.sh",
+    "https://github.com/Yuri-NagaSaki/SICK"
+  ]
+}
+</script>
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="/assets/site.css">
+<script>(function(d){try{var t=localStorage.getItem("catbash-theme");if(t==="dark"||t==="light")d.setAttribute("data-theme",t)}catch(e){}d.className="js"+(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches?"":" anim")})(document.documentElement)</script>
+</head>
+<body>
+<a class="skip" href="#main"><span data-en="Skip to content" data-zh="跳到正文">Skip to content</span></a>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="/" aria-label="Catbash · 猫脚本"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path class="logo-head" d="M5 13.5 6 3.5l7 5.5h6l7-5.5 1 10V23a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6z"/><path class="logo-ps" d="M10.5 15.5 14 18.5l-3.5 3M16.5 22h5"/></svg><span class="name">Catbash</span><span class="alt">猫脚本</span></a>
+    <nav class="nav-links" aria-label="Tools">
+      <a href="/sick.html">SICK</a><a href="/disk.html" aria-current="page">DISK</a><a href="/nets.html">NETS</a><a href="/cpux.html">CPUX</a>
+    </nav>
+    <div class="nav-tools">
+      <a class="icon-btn gh" href="https://github.com/Yuri-NagaSaki/SICK" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></a>
+      <button class="icon-btn theme-btn" id="themeBtn" type="button" aria-label="Switch theme"><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg></button>
+      <button class="icon-btn lang-btn" id="langBtn" type="button" lang="zh-CN" aria-label="切换到中文">中文</button>
+    </div>
+  </div>
+</header>
+<main id="main">
+<section class="page-hero">
+  <div class="wrap">
+    <div class="hero-text">
+      <div class="title-row"><span class="chip">DISK</span><span class="full">Disk I/O Speed Kit</span></div>
+      <h1 data-en="How fast is this disk — and what is it good for?" data-zh="这块盘到底有多快，适合干什么？">How fast is this disk — and what is it good for?</h1>
+      <p class="lede" data-en="DISK automatically separates your system disk, mounted data disks and unmounted raw drives, runs O_DIRECT fio (or dd fallback) benchmarks, grades each drive in absolute and per-media terms (NVMe, SATA/SAS SSD, HDD, Cloud VirtIO), and tells you which workloads fit." data-zh="DISK 自动区分系统盘、已挂载数据盘与未挂载裸盘，使用绕过页缓存的 fio（或 dd 回退）执行读写测试，同时给出绝对档位与同类介质评价（NVMe / SATA·SAS SSD / HDD / 云盘），并直接说明这块盘适合跑什么业务。">DISK automatically separates your system disk, mounted data disks and unmounted raw drives, runs O_DIRECT fio (or dd fallback) benchmarks, grades each drive in absolute and per-media terms (NVMe, SATA/SAS SSD, HDD, Cloud VirtIO), and tells you which workloads fit.</p>
+      <div class="cmdbox" data-tabs>
+        <div class="cmdbox-head">
+          <div class="tabs" role="tablist" aria-label="Install command" data-label-en="Install command" data-label-zh="安装命令">
+            <button class="tab" role="tab" type="button" id="disk-t0" aria-selected="true" aria-controls="disk-p" tabindex="0" data-cmd="curl -sL https://ba.sh/disck | bash" data-hint-en="Auto-detects system and data disks; prompts to choose if multiple drives are mounted. Unmounted drives are listed and never touched." data-hint-zh="自动识别系统盘与数据盘；多盘挂载时交互选择测试目标。未挂载裸盘仅列出，绝不写入。"><span data-en="Auto" data-zh="自动">Auto</span></button>
+            <button class="tab" role="tab" type="button" id="disk-t1" aria-selected="false" aria-controls="disk-p" tabindex="-1" data-cmd="curl -sL https://ba.sh/disck | bash -s -- -cn" data-hint-en="Chinese report, grades, anomaly notes and workload recommendations." data-hint-zh="中文报告、盘质评级、异常提醒与业务场景建议。">中文</button>
+            <button class="tab" role="tab" type="button" id="disk-t2" aria-selected="false" aria-controls="disk-p" tabindex="-1" data-cmd="curl -sL https://ba.sh/disck | bash -s -- -q" data-hint-en="Quick pass (~25 s per disk, lower write volume) — great for a first check." data-hint-zh="快速摸底（约 25 秒/盘，写入量更低），适合新机初检。"><span data-en="Quick" data-zh="快速">Quick</span></button>
+            <button class="tab" role="tab" type="button" id="disk-t3" aria-selected="false" aria-controls="disk-p" tabindex="-1" data-cmd="curl -sL https://ba.sh/disck | bash -s -- --full" data-hint-en="Adds a 60 s sustained write cliff test (exposes SLC cache exhaustion and cloud burst throttling) plus 64K mixed." data-hint-zh="额外包含 60 秒持续写入掉速测试（识别 SLC 缓存墙与云盘突发限速）及 64K 混合读写。"><span data-en="Full" data-zh="深度">Full</span></button>
+          </div>
+          <div class="hostsw" role="group" aria-label="Short-link host" data-label-en="Short-link host" data-label-zh="短链域名">
+            <button type="button" data-host="ba.sh" aria-pressed="true">ba.sh</button><button type="button" data-host="catbash.net" aria-pressed="false">catbash.net</button>
+          </div>
+        </div>
+        <div class="cmdline" role="tabpanel" id="disk-p" aria-labelledby="disk-t0"><span class="ps" aria-hidden="true">$</span><code class="cmd" data-cmd="curl -sL https://ba.sh/disck | bash">curl -sL https://ba.sh/disck | bash</code><button class="copy" type="button"><span data-en="Copy" data-zh="复制">Copy</span></button></div>
+        <p class="cmdbox-hint" data-en="Auto-detects system and data disks; prompts to choose if multiple drives are mounted. Unmounted drives are listed and never touched." data-zh="自动识别系统盘与数据盘；多盘挂载时交互选择测试目标。未挂载裸盘仅列出，绝不写入。">Auto-detects system and data disks; prompts to choose if multiple drives are mounted. Unmounted drives are listed and never touched.</p>
+      </div>
+      <ul class="facts"><li><span data-en="&lt;b&gt;fio&lt;/b&gt; + &lt;b&gt;dd&lt;/b&gt; fallback" data-zh="&lt;b&gt;fio&lt;/b&gt; 主引擎 · &lt;b&gt;dd&lt;/b&gt; 回退"><b>fio</b> + <b>dd</b> fallback</span></li><li><span data-en="&lt;b&gt;SYS&lt;/b&gt; + &lt;b&gt;DATA&lt;/b&gt; auto-detect" data-zh="自动区分 &lt;b&gt;系统盘&lt;/b&gt; / &lt;b&gt;数据盘&lt;/b&gt;"><b>SYS</b> + <b>DATA</b> auto-detect</span></li><li><span data-en="&lt;b&gt;S–E&lt;/b&gt; grade &amp;amp; workload fit" data-zh="&lt;b&gt;S–E&lt;/b&gt; 评级与场景建议"><b>S–E</b> grade &amp; workload fit</span></li><li><span data-en="&lt;b&gt;EN&lt;/b&gt; / 中文 · &lt;b&gt;JSON&lt;/b&gt;" data-zh="&lt;b&gt;中英双语&lt;/b&gt; · &lt;b&gt;JSON&lt;/b&gt;"><b>EN</b> / 中文 · <b>JSON</b></span></li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="demo" aria-labelledby="demo-h">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker" data-en="Sample run" data-zh="运行示例">Sample run</span>
+      <h2 id="demo-h" data-en="System disk, data disk and unmounted drive — in one pass." data-zh="系统盘、数据盘与未挂载盘，一次看清。">System disk, data disk and unmounted drive — in one pass.</h2>
+    </div>
+    <figure class="term" id="diskTerm" data-src="/assets/demos/disk.ansi" data-src-zh="/assets/demos/disk.zh.ansi">
+  <div class="term-bar">
+    <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="term-title">root@catlab-01: ~</span>
+    <span class="term-tag" data-en="Sample output · demo data" data-zh="示例输出 · 演示数据">Sample output · demo data</span>
+    <span class="term-ctl">
+      <button class="term-btn" type="button" data-act="play" aria-label="Play"><svg class="i-play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 2.8v10.4L13 8z"/></svg><svg class="i-pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg></button>
+      <button class="term-btn" type="button" data-act="replay" aria-label="Replay" title="Replay" data-label-en="Replay" data-label-zh="重播"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.8 8a5.2 5.2 0 1 0 1.6-3.8"/><path d="M2.5 2.2v3h3"/></svg></button>
+    </span>
+  </div>
+  <pre class="term-screen" tabindex="0" role="region" aria-label="Sample DISK output (demo data)" data-label-en="Sample DISK output (demo data)" data-label-zh="DISK 示例输出（演示数据）"><!--demo:disk--><span class="ln"><span class="f114 b">root@catlab-01</span>:<span class="f81 b">~</span># curl -sL https://ba.sh/disck | bash</span><span class="ln"></span><span class="ln"><span class="f16 k81 b"> DISK </span> <span class="b">v1.0.0</span> <span class="d">· Disk I/O Speed Kit</span></span><span class="ln">  <span class="d">Host</span>     catlab-01 <span class="d">· Debian GNU/Linux 13 (trixie) · 6.12.113+deb13-amd64 · kvm</span></span><span class="ln">  <span class="d">Mode</span>     standard <span class="d">· engine fio-3.36 · temp files removed after each disk</span></span><span class="ln"></span><span class="ln"><span class="f73">-- </span><span class="f222 b">Detected Storage</span><span class="f73 b"> ---------------------------------------------------------</span></span><span class="ln">  <span class="d">Role</span>      <span class="d">Mount</span>         <span class="d">Device</span>          <span class="d">FS</span>            <span class="d">Avail / Size</span>   <span class="d">Detected Media</span></span><span class="ln">  <span class="f245">--------  ------------  --------------  ------------  -------------  --------------------------</span></span><span class="ln">  <span class="f222 b">SYS</span>       <span class="f81">/</span>             /dev/md0        ext4          1.3T / 1.8T    NVMe RAID1 · SAMSUNG MZQL23T8HCLS-00A07</span><span class="ln">  <span class="f81">DATA</span>      <span class="f81">/data</span>         /dev/md1        xfs           4.1T / 12.0T   SATA HDD RAID1 · TOSHIBA MG07ACA14TE</span><span class="ln">  <span class="f214">RAW</span>       <span class="d">-</span>             <span class="d">/dev/sda</span>        <span class="d">sda1: ext4</span>    <span class="d">- / 931.5G</span>     <span class="d">SATA SSD · skipped (unmounted)</span></span><span class="ln"></span><span class="ln">  <span class="d">Unmounted raw disks are never written to (prevents data loss). Mount a partition or pass --path &lt;dir&gt; to test it.</span></span><span class="ln"></span><span class="ln">  <span class="b">Multiple disks detected — choose which to benchmark:</span></span><span class="ln">  <span class="f81 b">1</span>  <span class="b">SYS</span>       <span class="f81">/</span>               NVMe RAID1          <span class="d">1.3T / 1.8T · ext4</span></span><span class="ln">  <span class="f81 b">2</span>  <span class="b">DATA</span>      <span class="f81">/data</span>           SATA HDD RAID1      <span class="d">4.1T / 12.0T · xfs</span></span><span class="ln">  <span class="f81 b">a</span>  All mounted disks (default)</span><span class="ln">  <span class="f81 b">0</span>  Exit</span><span class="ln"></span><span class="ln">  Select [1-2, e.g. 1,2 or a=all, 0=exit] (default a):</span><span class="ln"></span><span class="ln"><span class="f73">-- </span><span class="f222 b">[1/2] SYS  /  ·  NVMe RAID1 (SAMSUNG MZQL23T8HCLS-00A07)</span><span class="f73 b"> -----------------</span></span><span class="ln">  <span class="d">Device /dev/md0 (ext4) · Avail 1.3T / 1.8T · fio (O_DIRECT, 512 MiB)</span></span><span class="ln"></span><span class="ln">  <span class="d">Workload</span>                   <span class="d">Read</span>        <span class="d">Write</span>  <span class="d">Read IOPS</span>  <span class="d">Write IOPS</span>     <span class="d">Avg / P99 Lat</span></span><span class="ln">  <span class="f245">------------------  -----------  -----------  ---------  ---------  ----------------</span></span><span class="ln">  Seq 1M   (QD8)        <span class="f81">4.82 GB/s</span>    <span class="f114">3.14 GB/s</span>          -          -           <span class="d">1.62 ms</span></span><span class="ln">  Seq 1M   (QD1)        <span class="f81">2.41 GB/s</span>    <span class="f114">1.98 GB/s</span>          -          -                 -</span><span class="ln">  Rand 4K  (QD1)        <span class="f81">78.4 MB/s</span>     <span class="f114">215 MB/s</span>      19.1k      52.5k    0.05 / 0.09 ms</span><span class="ln">  Rand 4K  (QD32)       <span class="f81">1.18 GB/s</span>     <span class="f114">942 MB/s</span>       <span class="b">288k</span>       <span class="b">230k</span>    <span class="d">0.11 / 0.24 ms</span></span><span class="ln">  Mix 4K  70R/30W        <span class="f81">712 MB/s</span>     <span class="f114">305 MB/s</span>       174k      74.5k       P99 0.31 ms</span><span class="ln">  Sync 4K (fsync)               -    <span class="f114">76.8 MB/s</span>          -      <span class="b">18.8k</span>    0.05 / 0.11 ms</span><span class="ln"></span><span class="ln">  <span class="d">Verdict</span>   <span class="f114 b">[S]</span> Flagship · <span class="f114">Excellent in class</span></span><span class="ln">  <span class="d">Best for</span>  <span class="f114"><i class="g">✓</i></span> DB/WAL/etcd   <span class="f114"><i class="g">✓</i></span> OS/Docker/VM   <span class="f114"><i class="g">✓</i></span> Web/Apps</span><span class="ln">            <span class="f114"><i class="g">✓</i></span> Media/Backup   <span class="f114"><i class="g">✓</i></span> PT/Cold Storage</span><span class="ln"></span><span class="ln"><span class="f73">-- </span><span class="f222 b">[2/2] DATA  /data  ·  SATA HDD RAID1 (TOSHIBA MG07ACA14TE)</span><span class="f73 b"> ---------------</span></span><span class="ln">  <span class="d">Device /dev/md1 (xfs) · Avail 4.1T / 12.0T · fio (O_DIRECT, 512 MiB)</span></span><span class="ln"></span><span class="ln">  <span class="d">Workload</span>                   <span class="d">Read</span>        <span class="d">Write</span>  <span class="d">Read IOPS</span>  <span class="d">Write IOPS</span>     <span class="d">Avg / P99 Lat</span></span><span class="ln">  <span class="f245">------------------  -----------  -----------  ---------  ---------  ----------------</span></span><span class="ln">  Seq 1M   (QD8)         <span class="f81">238 MB/s</span>     <span class="f114">192 MB/s</span>          -          -           <span class="d">33.4 ms</span></span><span class="ln">  Seq 1M   (QD1)         <span class="f81">224 MB/s</span>     <span class="f114">176 MB/s</span>          -          -                 -</span><span class="ln">  Rand 4K  (QD1)        <span class="f81">0.45 MB/s</span>    <span class="f114">0.37 MB/s</span>        110         90    9.10 / 19.4 ms</span><span class="ln">  Rand 4K  (QD32)       <span class="f81">0.86 MB/s</span>    <span class="f114">0.75 MB/s</span>        <span class="b">210</span>        <span class="b">183</span>      <span class="d">152 / 295 ms</span></span><span class="ln">  Mix 4K  70R/30W       <span class="f81">0.52 MB/s</span>    <span class="f114">0.22 MB/s</span>        127         54        P99 340 ms</span><span class="ln">  Sync 4K (fsync)               -    <span class="f114">0.30 MB/s</span>          -         <span class="b">73</span>    13.7 / 23.6 ms</span><span class="ln"></span><span class="ln">  <span class="d">Verdict</span>   <span class="f214">[D]</span> Basic · <span class="f114">Good in class</span></span><span class="ln">  <span class="d">Best for</span>  <span class="f203"><i class="g">✗</i></span> DB/WAL/etcd   <span class="f203"><i class="g">✗</i></span> OS/Docker/VM   <span class="f214"><i class="g">△</i></span> Web/Apps</span><span class="ln">            <span class="f114"><i class="g">✓</i></span> Media/Backup   <span class="f114"><i class="g">✓</i></span> PT/Cold Storage</span><span class="ln"></span><span class="ln"><span class="f73">-- </span><span class="f222 b">Summary</span><span class="f73 b"> ------------------------------------------------------------------</span></span><span class="ln">  <span class="d">Role</span>      <span class="d">Mount</span>       <span class="d">Media</span>                          <span class="d">Seq R / W</span>     <span class="d">4K QD32 R/W</span>      <span class="d">fsync</span>  <span class="d">Grade</span></span><span class="ln">  <span class="f245">--------  ----------  ----------------  ----------------------  --------------  ---------  ------------</span></span><span class="ln">  SYS       <span class="f81">/</span>           NVMe RAID1         4.82 GB/s / 3.14 GB/s     288k / 230k      18.8k  <span class="f114 b">[S]</span> Flagship</span><span class="ln">  DATA      <span class="f81">/data</span>       SATA HDD RAID1       238 MB/s / 192 MB/s       210 / 183         73  <span class="f214">[D]</span> Basic</span><span class="ln"></span><span class="ln">  <span class="d">Layout</span>    · DB / Docker / small-file workloads → / ([S] NVMe RAID1)</span><span class="ln">            · Large media / backups / PT archive → /data (12.0T, [D])</span><span class="ln"></span><span class="ln">  <span class="d">Written</span>   12.76 GiB <span class="d">· Elapsed 8s · 0 B left on disk</span></span><span class="ln"></span><span class="ln">  <span class="f114"><i class="g">✓</i></span> Done · DISK v1.0.0</span><span class="ln"></span><span class="ln"><span class="f114 b">root@catlab-01</span>:<span class="f81 b">~</span># <span class="cur"> </span></span><!--/demo--></pre>
+  <figcaption class="term-cap"><span data-en="Recorded from the real script with stubbed storage tools and fio on catlab-01 — every speed and IOPS number is demo data." data-zh="用真实脚本在 catlab-01 模拟盘与替身 fio 下录制——所有速度与 IOPS 均为演示数据。">Recorded from the real script with stubbed storage tools and fio on catlab-01 — every speed and IOPS number is demo data.</span></figcaption>
+</figure>
+  </div>
+</section>
+
+<section class="section" id="metrics">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker" data-en="What it measures" data-zh="测试指标">What it measures</span>
+      <h2 data-en="Six profiles that tell the real story." data-zh="六项测试，拆穿虚标和暗坑。">Six profiles that tell the real story.</h2>
+      <p data-en="A single sequential dd number hides almost everything that makes a server feel slow. DISK tests sequential bandwidth, low- and high-queue random 4K, mixed read/write, fsync commits and optional sustained write stability." data-zh="单跑一次顺序 dd 几乎掩盖了所有让服务器卡顿的原因。DISK 覆盖顺序带宽、低/高队列随机 4K、混合读写、同步刷盘以及可选的持续写入掉速检测。">A single sequential dd number hides almost everything that makes a server feel slow. DISK tests sequential bandwidth, low- and high-queue random 4K, mixed read/write, fsync commits and optional sustained write stability.</p>
+    </div>
+    <div class="cover c3">
+      <div class="card"><h3 data-en="Seq 1M · QD8 &amp; QD1" data-zh="顺序 1M · QD8 与 QD1">Seq 1M · QD8 &amp; QD1</h3><p data-en="Large-block throughput (MB/s or GB/s) for backups, media streaming, tar/scp transfers and cold scans." data-zh="大块顺序吞吐（MB/s 或 GB/s），反映备份恢复、影音流媒体、大文件拷贝与冷数据扫描上限。">Large-block throughput (MB/s or GB/s) for backups, media streaming, tar/scp transfers and cold scans.</p></div>
+      <div class="card"><h3 data-en="Rand 4K · QD1 + Latency" data-zh="随机 4K · QD1 与延迟">Rand 4K · QD1 + Latency</h3><p data-en="Single-threaded responsiveness with Avg &amp; P99 latency. Immediately separates local NVMe (&lt; 0.15 ms) from cloud SAN and HDD (&gt; 5 ms)." data-zh="单线程小块响应与平均/P99 延迟。一眼区分真本地 NVMe（&lt; 0.15 ms）、云盘网络延迟与机械盘（&gt; 5 ms）。">Single-threaded responsiveness with Avg &amp; P99 latency. Immediately separates local NVMe (&lt; 0.15 ms) from cloud SAN and HDD (&gt; 5 ms).</p></div>
+      <div class="card"><h3 data-en="Rand 4K · QD32" data-zh="随机 4K · QD32 高并发">Rand 4K · QD32</h3><p data-en="Concurrent random IOPS ceiling for Docker hosts, virtualization, busy web stacks and multi-connection databases." data-zh="并发随机 IOPS 上限，对应多容器宿主机、虚拟化、高并发 Web 与多线程数据库负载。">Concurrent random IOPS ceiling for Docker hosts, virtualization, busy web stacks and multi-connection databases.</p></div>
+      <div class="card"><h3 data-en="Mix 4K · 70R / 30W" data-zh="混合 4K · 70 读 / 30 写">Mix 4K · 70R / 30W</h3><p data-en="Realistic server mix at QD32. Cheap flash and throttled cloud volumes often look fine on pure reads but collapse under mixed R/W." data-zh="贴近真实业务的混合读写。许多廉价闪存与限速云盘单读还行，一到混合读写就会断崖下跌。">Realistic server mix at QD32. Cheap flash and throttled cloud volumes often look fine on pure reads but collapse under mixed R/W.</p></div>
+      <div class="card"><h3 data-en="Sync 4K · fsync / WAL" data-zh="同步 4K · fsync 刷盘">Sync 4K · fsync / WAL</h3><p data-en="4K writes followed by fdatasync — the litmus test for PostgreSQL WAL, MySQL InnoDB redo logs, etcd and enterprise PLP SSDs." data-zh="每次 4K 写入后立即 fdatasync——PostgreSQL WAL、MySQL InnoDB、etcd 以及企业级掉电保护（PLP）的试金石。">4K writes followed by fdatasync — the litmus test for PostgreSQL WAL, MySQL InnoDB redo logs, etcd and enterprise PLP SSDs.</p></div>
+      <div class="card hl"><h3 data-en="Sustained Write · --full" data-zh="持续写入掉速 · --full">Sustained Write · --full</h3><p data-en="60-second sequential write sampled every 5 s. Catches consumer QLC/TLC SLC-cache cliffs, cloud burst-credit throttling and thermal slowdown." data-zh="60 秒连续写入每 5 秒采样一次。精准抓出消费级 TLC/QLC 的 SLC 缓存墙、云盘突发积分耗尽与过热降频。">60-second sequential write sampled every 5 s. Catches consumer QLC/TLC SLC-cache cliffs, cloud burst-credit throttling and thermal slowdown.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section soft" id="grades">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker" data-en="Grading &amp; suitability" data-zh="评级与适用场景">Grading &amp; suitability</span>
+      <h2 data-en="Transparent grades — absolute and within each media class." data-zh="透明评级：既看绝对快慢，也看同类好坏。">Transparent grades — absolute and within each media class.</h2>
+      <p data-en="190 MB/s with 190 IOPS is healthy for a 6 TB HDD archive drive, yet poor for an NVMe. DISK reports an overall S–E tier, an in-class verdict (or equivalent tier for virtual cloud disks), anomaly flags and concrete workload recommendations." data-zh="190 MB/s + 190 IOPS 对 6 TB 机械数据盘属于健康正常，但对 NVMe 则是严重异常。DISK 同时给出 S–E 绝对档位、同类介质评价（云盘则换算为实测等效档次）、异常告警与业务推荐。">190 MB/s with 190 IOPS is healthy for a 6 TB HDD archive drive, yet poor for an NVMe. DISK reports an overall S–E tier, an in-class verdict (or equivalent tier for virtual cloud disks), anomaly flags and concrete workload recommendations.</p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col"><span data-en="Grade" data-zh="档位">Grade</span></th>
+            <th scope="col"><span data-en="Seq 1M (R / W)" data-zh="顺序 1M（读 / 写）">Seq 1M (R / W)</span></th>
+            <th scope="col"><span data-en="4K QD32 (R / W)" data-zh="随机 4K QD32">4K QD32 (R / W)</span></th>
+            <th scope="col"><span data-en="4K QD1 Lat" data-zh="4K QD1 延迟">4K QD1 Lat</span></th>
+            <th scope="col"><span data-en="Sync 4K (fsync)" data-zh="同步 4K (fsync)">Sync 4K (fsync)</span></th>
+            <th scope="col"><span data-en="Typical drives" data-zh="典型代表">Typical drives</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="grade g-s">S</span></td><td>≥ 2.8 / 1.8 GB/s</td><td>≥ 120k / 60k</td><td>≤ 0.15 ms</td><td>≥ 3,000 IOPS</td><td><span data-en="Enterprise NVMe Gen4/Gen5 with PLP, NVMe RAID" data-zh="企业级 NVMe Gen4/Gen5（带 PLP）、NVMe 阵列">Enterprise NVMe Gen4/Gen5 with PLP, NVMe RAID</span></td></tr>
+          <tr><td><span class="grade g-a">A</span></td><td>≥ 1.2 / 0.8 GB/s</td><td>≥ 40k / 25k</td><td>≤ 0.35 ms</td><td>≥ 250 IOPS</td><td><span data-en="Mainstream NVMe Gen3/Gen4, high-tier cloud SSD (ESSD PL2+)" data-zh="主流 NVMe Gen3/Gen4、高阶云盘（ESSD PL2+）">Mainstream NVMe Gen3/Gen4, high-tier cloud SSD (ESSD PL2+)</span></td></tr>
+          <tr><td><span class="grade g-b">B</span></td><td>≥ 320 / 200 MB/s</td><td>≥ 10k / 6k</td><td>≤ 0.85 ms</td><td>—</td><td><span data-en="SATA/SAS SSD, mid-tier cloud SSD (gp3 / PL1), capped NVMe VPS" data-zh="SATA/SAS SSD、主流云盘（gp3 / PL1）、轻度限速 NVMe VPS">SATA/SAS SSD, mid-tier cloud SSD (gp3 / PL1), capped NVMe VPS</span></td></tr>
+          <tr><td><span class="grade g-c">C</span></td><td>≥ 120 / 80 MB/s</td><td>≥ 1.5k</td><td>≤ 3.5 ms</td><td>—</td><td><span data-en="Entry / IOPS-capped cloud SSD, budget VPS SSD, HDD RAID10" data-zh="入门 / IOPS 限速云盘、低配 VPS SSD、机械盘 RAID10">Entry / IOPS-capped cloud SSD, budget VPS SSD, HDD RAID10</span></td></tr>
+          <tr><td><span class="grade g-d">D</span></td><td>≥ 50 / 40 MB/s</td><td>≥ 80</td><td>≤ 28 ms</td><td>—</td><td><span data-en="Single 7200/5400 RPM HDD, large storage-VPS volume" data-zh="单块 7200/5400 转机械硬盘、大盘存储型 VPS 数据盘">Single 7200/5400 RPM HDD, large storage-VPS volume</span></td></tr>
+          <tr><td><span class="grade g-e">E</span></td><td>&lt; 50 MB/s</td><td>&lt; 80</td><td>&gt; 28 ms / P99 &gt; 200 ms</td><td>—</td><td><span data-en="Severely oversold VPS, full SMR drive, failing or heavily throttled disk" data-zh="严重超售 VPS、写满的 SMR 叠瓦盘、故障盘或强限速盘">Severely oversold VPS, full SMR drive, failing or heavily throttled disk</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cover" style="margin-top:20px">
+      <div class="card"><h3 data-en="NVMe SSD" data-zh="NVMe SSD">NVMe SSD</h3><p data-en="Expected: S or A. Scoring B means it behaves like SATA — check PCIe link downgrade, host QoS limits or thermal throttling." data-zh="正常应达 S 或 A；若仅评到 B 则偏低，建议排查 PCIe 降速、宿主机限速或过热降频。">Expected: S or A. Scoring B means it behaves like SATA — check PCIe link downgrade, host QoS limits or thermal throttling.</p></div>
+      <div class="card"><h3 data-en="SATA / SAS SSD" data-zh="SATA / SAS SSD">SATA / SAS SSD</h3><p data-en="Expected: B (near the ~550 MB/s SATA3 ceiling is Good). Scoring C or lower points to SATA 3 Gbps, missing TRIM or heavy throttling." data-zh="正常为 B（接近 550 MB/s 上限即属优秀）；跌至 C 以下需检查接口降级、无 TRIM 或虚拟化限速。">Expected: B (near the ~550 MB/s SATA3 ceiling is Good). Scoring C or lower points to SATA 3 Gbps, missing TRIM or heavy throttling.</p></div>
+      <div class="card"><h3 data-en="HDD" data-zh="HDD 机械硬盘">HDD</h3><p data-en="Expected: D (170+ MB/s seq &amp; ≤ 14 ms is Good for HDD). Random 4K is naturally low — great for media, backups and PT, avoid DB/OS." data-zh="单盘正常为 D（顺序 170+ MB/s 即属良好）。随机 4K 慢属物理常态——非常适合影音、备份与 PT，勿放数据库。">Expected: D (170+ MB/s seq &amp; ≤ 14 ms is Good for HDD). Random 4K is naturally low — great for media, backups and PT, avoid DB/OS.</p></div>
+      <div class="card"><h3 data-en="VirtIO / Cloud" data-zh="VirtIO / 云盘">VirtIO / Cloud</h3><p data-en="KVM/cloud disks often lie about rotational=0/1. DISK ignores the fake flag and maps measured numbers to an equivalent tier — and treats large (≥ 1.5 TB) HDD-speed volumes fairly." data-zh="云盘与 KVM 虚拟盘常误报 rotational 标志。DISK 直接按实测映射「等效介质档次」，并对 ≥ 1.5 TB 大盘数据卷按存储盘标准合理评价。">KVM/cloud disks often lie about rotational=0/1. DISK ignores the fake flag and maps measured numbers to an equivalent tier — and treats large (≥ 1.5 TB) HDD-speed volumes fairly.</p></div>
+    </div>
+
+    <h3 style="margin:32px 0 14px"><span data-en="Workload suitability rules" data-zh="适用场景判定门槛">Workload suitability rules</span></h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col"><span data-en="Workload" data-zh="业务场景">Workload</span></th>
+            <th scope="col"><span data-en="✓ Recommended" data-zh="✓ 推荐">✓ Recommended</span></th>
+            <th scope="col"><span data-en="△ Marginal" data-zh="△ 勉强可用">△ Marginal</span></th>
+            <th scope="col"><span data-en="Typical stack" data-zh="典型应用">Typical stack</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span data-en="DB / WAL / etcd" data-zh="高并发数据库 / WAL">DB / WAL / etcd</span></td><td>Mix 4K ≥ 15k &amp; fsync ≥ 1,000</td><td>Mix 4K ≥ 3k &amp; fsync ≥ 250</td><td>PostgreSQL, MySQL OLTP, MongoDB, etcd</td></tr>
+          <tr><td><span data-en="OS / Docker / VM" data-zh="系统盘 / 容器 / 虚拟化">OS / Docker / VM</span></td><td>QD1 ≤ 0.7 ms &amp; 4K ≥ 10k</td><td>QD1 ≤ 3.0 ms &amp; 4K ≥ 1.5k</td><td>Linux root, Docker/K8s, KVM, CI/CD, Git</td></tr>
+          <tr><td><span data-en="Web / Apps" data-zh="Web / 常规应用">Web / Apps</span></td><td>QD1 ≤ 2.5 ms &amp; Seq ≥ 150 MB/s</td><td>QD1 ≤ 10 ms &amp; Seq ≥ 80 MB/s</td><td>Nginx, WordPress, Node/PHP, light DB</td></tr>
+          <tr><td><span data-en="Media / Backup" data-zh="影音媒体 / 备份归档">Media / Backup</span></td><td>Seq ≥ 220 / 160 MB/s (steady)</td><td>Seq ≥ 90 / 70 MB/s</td><td>Emby/Plex, object storage, backup targets</td></tr>
+          <tr><td><span data-en="PT / Cold Storage" data-zh="PT 做种 / 大容量冷存储">PT / Cold Storage</span></td><td>Seq ≥ 80 / 60 MB/s</td><td>Seq ≥ 30 / 15 MB/s</td><td>qBittorrent, archives, surveillance</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="disk-calc" id="diskCalc">
+      <div class="disk-calc-head">
+        <h3 data-en="Try the grading rules" data-zh="在线试算评级与适用场景">Try the grading rules</h3>
+        <div class="presets" role="group" aria-label="Disk presets" data-label-en="Disk presets" data-label-zh="典型硬盘预设">
+          <button type="button" data-preset="ent_nvme" aria-pressed="true"><span data-en="Enterprise NVMe" data-zh="企业级 NVMe">Enterprise NVMe</span></button>
+          <button type="button" data-preset="cons_nvme" aria-pressed="false"><span data-en="Consumer NVMe" data-zh="消费级 NVMe">Consumer NVMe</span></button>
+          <button type="button" data-preset="sata_ssd" aria-pressed="false">SATA SSD</button>
+          <button type="button" data-preset="cloud_cap" aria-pressed="false"><span data-en="Capped Cloud SSD" data-zh="限速云盘">Capped Cloud SSD</span></button>
+          <button type="button" data-preset="hdd_6t" aria-pressed="false"><span data-en="6 TB HDD" data-zh="6 TB 机械盘">6 TB HDD</span></button>
+          <button type="button" data-preset="degraded" aria-pressed="false"><span data-en="Oversold VPS" data-zh="超售异常盘">Oversold VPS</span></button>
+        </div>
+      </div>
+      <div class="calc-grid">
+        <div class="calc-field">
+          <label for="dcMedia"><span data-en="Detected Media" data-zh="识别介质">Detected Media</span></label>
+          <select id="dcMedia">
+            <option value="nvme">NVMe SSD</option>
+            <option value="sata_ssd">SATA / SAS SSD</option>
+            <option value="hdd">HDD</option>
+            <option value="cloud_virt">VirtIO / Cloud</option>
+          </select>
+        </div>
+        <div class="calc-field">
+          <label for="dcSeqR"><span data-en="Seq 1M Read (MB/s)" data-zh="顺序 1M 读 (MB/s)">Seq 1M Read (MB/s)</span></label>
+          <input id="dcSeqR" type="number" min="0" step="10" value="4800">
+        </div>
+        <div class="calc-field">
+          <label for="dcSeqW"><span data-en="Seq 1M Write (MB/s)" data-zh="顺序 1M 写 (MB/s)">Seq 1M Write (MB/s)</span></label>
+          <input id="dcSeqW" type="number" min="0" step="10" value="3100">
+        </div>
+        <div class="calc-field">
+          <label for="dcQ1Lat"><span data-en="4K QD1 Read Lat (ms)" data-zh="4K QD1 读延迟 (ms)">4K QD1 Read Lat (ms)</span></label>
+          <input id="dcQ1Lat" type="number" min="0" step="0.01" value="0.04">
+        </div>
+        <div class="calc-field">
+          <label for="dcQ32R"><span data-en="4K QD32 Read (IOPS)" data-zh="4K QD32 读 (IOPS)">4K QD32 Read (IOPS)</span></label>
+          <input id="dcQ32R" type="number" min="0" step="100" value="300000">
+        </div>
+        <div class="calc-field">
+          <label for="dcQ32W"><span data-en="4K QD32 Write (IOPS)" data-zh="4K QD32 写 (IOPS)">4K QD32 Write (IOPS)</span></label>
+          <input id="dcQ32W" type="number" min="0" step="100" value="240000">
+        </div>
+        <div class="calc-field">
+          <label for="dcSync"><span data-en="Sync 4K fsync (IOPS)" data-zh="同步 4K fsync (IOPS)">Sync 4K fsync (IOPS)</span></label>
+          <input id="dcSync" type="number" min="0" step="50" value="18000">
+        </div>
+        <div class="calc-field">
+          <label for="dcSizeT"><span data-en="Volume Size (TB)" data-zh="磁盘容量 (TB)">Volume Size (TB)</span></label>
+          <input id="dcSizeT" type="number" min="0.01" step="0.5" value="3.5">
+        </div>
+      </div>
+      <div class="calc-out" aria-live="polite">
+        <div class="calc-top">
+          <span class="grade g-s" id="dcGrade">S</span>
+          <span class="calc-verdict" id="dcVerdict"></span>
+          <span class="calc-sub" id="dcSub"></span>
+        </div>
+        <div class="calc-suits" id="dcSuits"></div>
+        <div class="calc-warns" id="dcWarns"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="safety">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <span class="kicker" data-en="Topology &amp; safety" data-zh="拓扑识别与安全机制">Topology &amp; safety</span>
+        <h2 data-en="Tests your filesystems, never your raw partitions." data-zh="只测已挂载目录，绝不碰裸盘和现有数据。">Tests your filesystems, never your raw partitions.</h2>
+        <p class="muted" data-en="Servers often have multiple mounts on one disk, /tmp on RAM (tmpfs), cloud-init ISOs, or freshly attached unmounted data disks. DISK walks the block topology through partitions, LVM and mdraid so every physical drive is tested once — and unmounted drives are only listed, never written to." data-zh="服务器上常见同盘多分区、/tmp 挂在内存（tmpfs）、cloud-init 配置光盘，或者刚挂上还没格式化的新数据盘。DISK 会穿透分区、LVM 与 mdraid 溯源到底层物理盘，每块物理盘只测一次，未挂载的裸盘只列出状态、绝不执行写入。">Servers often have multiple mounts on one disk, /tmp on RAM (tmpfs), cloud-init ISOs, or freshly attached unmounted data disks. DISK walks the block topology through partitions, LVM and mdraid so every physical drive is tested once — and unmounted drives are only listed, never written to.</p>
+        <p class="muted" data-en="When multiple mounted disks exist on an interactive terminal, DISK lets you pick specific drives (e.g. <code>1,2</code>) or press Enter to benchmark all of them." data-zh="当检测到多块已挂载磁盘时，交互终端下会弹出选择菜单（支持单选、如 <code>1,2</code> 多选或直接回车全测）；无 TTY 或加 <code>-y</code> 时自动全测不阻塞。">When multiple mounted disks exist on an interactive terminal, DISK lets you pick specific drives (e.g. <code>1,2</code>) or press Enter to benchmark all of them.</p>
+      </div>
+      <ol class="pipe">
+        <li><div><b><span data-en="Block topology deduplication" data-zh="块设备溯源去重">Block topology deduplication</span></b><span data-en="Separates system disk (<code>/</code>) from independent mounted data disks; ignores <code>tmpfs</code>, <code>/boot/efi</code> and cloud-init ISOs." data-zh="自动区分系统盘（<code>/</code>）与独立数据盘；过滤 <code>tmpfs</code>、<code>/boot/efi</code> 和 cloud-init ISO。">Separates system disk (<code>/</code>) from independent mounted data disks; ignores <code>tmpfs</code>, <code>/boot/efi</code> and cloud-init ISOs.</span></div></li>
+        <li><div><b><span data-en="Unmounted drives stay read-only" data-zh="未挂载裸盘只看不写">Unmounted drives stay read-only</span></b><span data-en="Unmounted drives (like a new 6 TB volume) are shown with their size and partition FS, never touched." data-zh="未挂载的数据盘（如新挂载的 6 TB 盘）会展示容量与分区状态，绝不写入以防误毁数据。">Unmounted drives (like a new 6 TB volume) are shown with their size and partition FS, never touched.</span></div></li>
+        <li><div><b><span data-en="Free-space guard &amp; dynamic sizing" data-zh="剩余空间熔断与动态缩容">Free-space guard &amp; dynamic sizing</span></b><span data-en="Skips volumes with under 350 MiB free and shrinks test files automatically so your disk never fills up." data-zh="剩余不足 350 MiB 直接跳过，空间紧张时自动缩容测试文件，避免撑爆磁盘。">Skips volumes with under 350 MiB free and shrinks test files automatically so your disk never fills up.</span></div></li>
+        <li><div><b><span data-en="O_DIRECT probe &amp; random data" data-zh="O_DIRECT 探测与不可压缩数据">O_DIRECT probe &amp; random data</span></b><span data-en="Bypasses Linux page cache and fills buffers with random bytes so ZFS/Ceph compression can't inflate scores; falls back cleanly with a visible warning if O_DIRECT is unsupported." data-zh="绕过页缓存并用随机不可压缩数据填充，防止内存缓存或 ZFS/Ceph 压缩虚标；不支持 O_DIRECT 时自动降级并明确提示。">Bypasses Linux page cache and fills buffers with random bytes so ZFS/Ceph compression can't inflate scores; falls back cleanly with a visible warning if O_DIRECT is unsupported.</span></div></li>
+        <li><div><b><span data-en="Instant cleanup on exit or Ctrl-C" data-zh="退出与中断即刻清理">Instant cleanup on exit or Ctrl-C</span></b><span data-en="Every temporary directory is deleted right after its disk finishes — and trapped on INT/TERM, leaving 0 B behind." data-zh="每块盘测完立即删除隐藏临时目录，并捕获 Ctrl-C / SIGTERM 信号，保证 0 B 残留。">Every temporary directory is deleted right after its disk finishes — and trapped on INT/TERM, leaving 0 B behind.</span></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="section soft" id="options">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker" data-en="Reference" data-zh="参考">Reference</span>
+      <h2 data-en="Options" data-zh="参数">Options</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col"><span data-en="Flag" data-zh="参数">Flag</span></th><th scope="col"><span data-en="Description" data-zh="说明">Description</span></th></tr></thead>
+        <tbody>
+          <tr><td>-q, --quick</td><td><span data-en="Quick pass (~25 s/disk, lower write volume)" data-zh="快速模式（约 25 秒/盘，写入量更低）">Quick pass (~25 s/disk, lower write volume)</span></td></tr>
+          <tr><td>--full, --sustained</td><td><span data-en="Deep pass: adds 64K mixed and 60 s sustained write cliff test" data-zh="深度模式：增加 64K 混合读写与 60 秒持续写掉速检测">Deep pass: adds 64K mixed and 60 s sustained write cliff test</span></td></tr>
+          <tr><td>--path &lt;dir&gt;</td><td><span data-en="Benchmark a specific directory / mountpoint (repeatable)" data-zh="测试指定目录或挂载点（可多次传入）">Benchmark a specific directory / mountpoint (repeatable)</span></td></tr>
+          <tr><td>--sys-only / --data-only</td><td><span data-en="Test only the system disk (/) or only mounted data disks" data-zh="只测系统盘（/）或只测已挂载数据盘">Test only the system disk (/) or only mounted data disks</span></td></tr>
+          <tr><td>-a, --all</td><td><span data-en="Test all detected mounted disks without prompting" data-zh="直接测试所有已挂载磁盘，不弹选择菜单">Test all detected mounted disks without prompting</span></td></tr>
+          <tr><td>-l, --list</td><td><span data-en="List detected system, data and unmounted disks and exit (zero writes)" data-zh="仅列出系统盘、数据盘与未挂载盘后退出（零写入）">List detected system, data and unmounted disks and exit (zero writes)</span></td></tr>
+          <tr><td>--engine fio|dd</td><td><span data-en="Force fio or zero-dependency dd fallback engine" data-zh="强制指定 fio 或零依赖 dd 回退引擎">Force fio or zero-dependency dd fallback engine</span></td></tr>
+          <tr><td>--size &lt;size&gt;</td><td><span data-en="Override test file size (e.g. <code>256M</code>, <code>1G</code>)" data-zh="覆盖测试文件大小上限（如 <code>256M</code>、<code>1G</code>）">Override test file size (e.g. <code>256M</code>, <code>1G</code>)</span></td></tr>
+          <tr><td>-t, --time &lt;sec&gt;</td><td><span data-en="Override per-subtest duration in seconds" data-zh="覆盖每项子测试时长（秒）">Override per-subtest duration in seconds</span></td></tr>
+          <tr><td>-cn / -us</td><td><span data-en="Chinese / English output (default: English)" data-zh="中文 / 英文输出（默认英文）">Chinese / English output (default: English)</span></td></tr>
+          <tr><td>-j, --json</td><td><span data-en="Structured JSON on stdout (progress on stderr)" data-zh="stdout 输出结构化 JSON（进度走 stderr）">Structured JSON on stdout (progress on stderr)</span></td></tr>
+          <tr><td>-y, --yes</td><td><span data-en="Non-interactive: install missing fio and test all detected mounts" data-zh="非交互：缺 fio 自动安装，并直接测试全部挂载盘">Non-interactive: install missing fio and test all detected mounts</span></td></tr>
+          <tr><td>--no-install</td><td><span data-en="Never install packages; falls back to dd when fio is missing" data-zh="绝不安装包；缺少 fio 时自动回退到 dd">Never install packages; falls back to dd when fio is missing</span></td></tr>
+          <tr><td>--cleanup / --keep-packages</td><td><span data-en="Remove fio afterwards if installed this run / keep without asking" data-zh="若本次安装了 fio，结束后自动卸载 / 直接保留不询问">Remove fio afterwards if installed this run / keep without asking</span></td></tr>
+          <tr><td>--no-clear / --no-color</td><td><span data-en="Keep the screen / plain output (<code>NO_COLOR</code> honoured)" data-zh="不清屏 / 无颜色输出（支持 <code>NO_COLOR</code>）">Keep the screen / plain output (<code>NO_COLOR</code> honoured)</span></td></tr>
+          <tr><td>-h / -v</td><td><span data-en="Help / version" data-zh="帮助 / 版本">Help / version</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3 style="margin:36px 0 14px"><span data-en="Environment" data-zh="环境变量">Environment</span></h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col"><span data-en="Variable" data-zh="变量">Variable</span></th><th scope="col"><span data-en="Description" data-zh="说明">Description</span></th></tr></thead>
+        <tbody>
+          <tr><td>DISK_ENGINE</td><td><span data-en="Default engine: <code>auto</code>, <code>fio</code> or <code>dd</code>" data-zh="默认引擎：<code>auto</code>、<code>fio</code> 或 <code>dd</code>">Default engine: <code>auto</code>, <code>fio</code> or <code>dd</code></span></td></tr>
+          <tr><td>DISK_SIZE · DISK_TIME</td><td><span data-en="Default test file size (e.g. <code>512M</code>) and subtest seconds" data-zh="默认测试文件大小（如 <code>512M</code>）与每项秒数">Default test file size (e.g. <code>512M</code>) and subtest seconds</span></td></tr>
+          <tr><td>NO_COLOR · CATBASH_NO_CLEAR</td><td><span data-en="Disable ANSI colors / prevent screen clearing" data-zh="禁用 ANSI 颜色 / 禁止清屏">Disable ANSI colors / prevent screen clearing</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="examples">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker" data-en="Recipes" data-zh="常用命令">Recipes</span>
+      <h2 data-en="Examples" data-zh="示例">Examples</h2>
+    </div>
+    <div class="stack">
+      <div class="ex"><div class="cmdline"><span class="ps" aria-hidden="true">$</span><code class="cmd" data-cmd="curl -sL https://ba.sh/disck | bash -s -- -cn">curl -sL https://ba.sh/disck | bash -s -- -cn</code><button class="copy" type="button"><span data-en="Copy" data-zh="复制">Copy</span></button></div><p data-en="Standard benchmark in Chinese with interactive disk picker when multiple drives are mounted." data-zh="中文标准测试；检测到多块挂载盘时会让你选择要测哪几块。">Standard benchmark in Chinese with interactive disk picker when multiple drives are mounted.</p></div>
+      <div class="ex"><div class="cmdline"><span class="ps" aria-hidden="true">$</span><code class="cmd" data-cmd="curl -sL https://ba.sh/disck | bash -s -- -q -y --cleanup">curl -sL https://ba.sh/disck | bash -s -- -q -y --cleanup</code><button class="copy" type="button"><span data-en="Copy" data-zh="复制">Copy</span></button></div><p data-en="Quick pass on every mounted drive, auto-installing fio and removing it afterwards." data-zh="快速全测所有挂载盘；缺少 fio 自动安装，测完自动卸载不留痕迹。">Quick pass on every mounted drive, auto-installing fio and removing it afterwards.</p></div>
+      <div class="ex"><div class="cmdline"><span class="ps" aria-hidden="true">$</span><code class="cmd" data-cmd="curl -sL https://ba.sh/disck | bash -s -- --full --path /data">curl -sL https://ba.sh/disck | bash -s -- --full --path /data</code><button class="copy" type="button"><span data-en="Copy" data-zh="复制">Copy</span></button></div><p data-en="Deep benchmark (with 60 s sustained write cliff check) targeting only /data." data-zh="仅对 /data 数据盘执行深度测试（含 60 秒持续写掉速检测）。">Deep benchmark (with 60 s sustained write cliff check) targeting only /data.</p></div>
+      <div class="ex"><div class="cmdline"><span class="ps" aria-hidden="true">$</span><code class="cmd" data-cmd="curl -sL https://ba.sh/disck | bash -s -- -l -cn">curl -sL https://ba.sh/disck | bash -s -- -l -cn</code><button class="copy" type="button"><span data-en="Copy" data-zh="复制">Copy</span></button></div><p data-en="Read-only discovery: list system disk, mounted data disks and unmounted raw disks." data-zh="只读扫描：列出系统盘、已挂载数据盘与未挂载裸盘（零写入）。">Read-only discovery: list system disk, mounted data disks and unmounted raw disks.</p></div>
+      <div class="ex"><div class="cmdline"><span class="ps" aria-hidden="true">$</span><code class="cmd" data-cmd="curl -sL https://ba.sh/disck | bash -s -- --no-install">curl -sL https://ba.sh/disck | bash -s -- --no-install</code><button class="copy" type="button"><span data-en="Copy" data-zh="复制">Copy</span></button></div><p data-en="Never install packages; uses fio if present, otherwise runs the zero-dependency dd fallback." data-zh="绝不装包；主机已有 fio 就用 fio，否则自动走零依赖 dd 回退模式。">Never install packages; uses fio if present, otherwise runs the zero-dependency dd fallback.</p></div>
+      <div class="ex"><div class="cmdline"><span class="ps" aria-hidden="true">$</span><code class="cmd" data-cmd="curl -sL https://ba.sh/disck | bash -s -- -y --json &gt; disk.json">curl -sL https://ba.sh/disck | bash -s -- -y --json &gt; disk.json</code><button class="copy" type="button"><span data-en="Copy" data-zh="复制">Copy</span></button></div><p data-en="Machine-readable JSON with metrics, grades, warnings and workload suitability." data-zh="输出机器可读的 JSON，包含全部指标、评级、异常与场景建议。">Machine-readable JSON with metrics, grades, warnings and workload suitability.</p></div>
+      <div class="ex"><div class="cmdline"><span class="ps" aria-hidden="true">$</span><code class="cmd" data-cmd="curl -sL https://ba.sh/menu | bash -s -- disk -cn">curl -sL https://ba.sh/menu | bash -s -- disk -cn</code><button class="copy" type="button"><span data-en="Copy" data-zh="复制">Copy</span></button></div><p data-en="Through the launcher menu." data-zh="通过启动菜单运行。">Through the launcher menu.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section soft" id="faq">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker" data-en="Notes" data-zh="说明">Notes</span>
+      <h2 data-en="Good to know" data-zh="使用须知">Good to know</h2>
+    </div>
+    <div class="faq">
+      <details>
+        <summary data-en="Will it erase my data or wear out my SSD?" data-zh="会破坏现有数据或严重损耗 SSD 寿命吗？">Will it erase my data or wear out my SSD?</summary>
+        <div class="ans"><p data-en="No. DISK never writes to raw block devices or existing files — it only creates a temporary hidden folder inside free space on mounted filesystems and deletes it immediately afterwards (including on Ctrl-C). A quick or standard pass typically writes a few GiB total, which is negligible on any modern SSD, and prints the exact bytes written at the end." data-zh="不会。DISK 绝不写入裸块设备，也不修改任何已有文件——只在已挂载文件系统的空闲空间里建一个隐藏临时目录，测完或按 Ctrl-C 立即删除。快速或标准模式通常仅写入数 GiB，对现代 SSD 寿命影响微乎其微，且报告末尾会精确统计本次总写入量。">No. DISK never writes to raw block devices or existing files — it only creates a temporary hidden folder inside free space on mounted filesystems and deletes it immediately afterwards (including on Ctrl-C). A quick or standard pass typically writes a few GiB total, which is negligible on any modern SSD, and prints the exact bytes written at the end.</p></div>
+      </details>
+      <details>
+        <summary data-en="Why did my “NVMe” VPS only get Grade B or C?" data-zh="为什么商家标称 NVMe 的 VPS 只评到 B 或 C？">Why did my “NVMe” VPS only get Grade B or C?</summary>
+        <div class="ans"><p data-en="Cloud and VPS providers frequently put per-VM IOPS or bandwidth caps on shared NVMe arrays, or back virtual disks with network block storage (Ceph/SAN). Even when sequential reads look fast, 4K IOPS, QD1 latency or fsync commit latency reveal the real tier you can rely on in production." data-zh="云厂商和 VPS 商家常在共享 NVMe 阵列上施加单机 IOPS/带宽配额，或底层采用网络块存储（Ceph/SAN）。即便顺序读看似很快，随机 4K IOPS、QD1 延迟和同步刷盘 fsync 会暴露生产环境真正能用上的档次。">Cloud and VPS providers frequently put per-VM IOPS or bandwidth caps on shared NVMe arrays, or back virtual disks with network block storage (Ceph/SAN). Even when sequential reads look fast, 4K IOPS, QD1 latency or fsync commit latency reveal the real tier you can rely on in production.</p></div>
+      </details>
+      <details>
+        <summary data-en="Why was my unmounted 6 TB data disk skipped?" data-zh="为什么未挂载的数据盘（比如新挂的 6 TB 盘）被跳过了？">Why was my unmounted 6 TB data disk skipped?</summary>
+        <div class="ans"><p data-en="An unmounted drive can still hold an existing filesystem, an unimported ZFS pool, or a Ceph OSD. Writing to a raw block device would destroy that data. DISK lists unmounted drives safely in the inventory table; mount the partition first (e.g. <code>mount /dev/sdb1 /mnt/data</code>) and re-run DISK to test it safely." data-zh="未挂载的块设备里可能依然存有现有文件系统、未导入的 ZFS 池或 Ceph OSD，直接写裸盘会永久损毁数据。DISK 会在设备表中安全列出未挂载盘；先挂载分区（例如 <code>mount /dev/sdb1 /mnt/data</code>）再运行即可安全压测。">An unmounted drive can still hold an existing filesystem, an unimported ZFS pool, or a Ceph OSD. Writing to a raw block device would destroy that data. DISK lists unmounted drives safely in the inventory table; mount the partition first (e.g. <code>mount /dev/sdb1 /mnt/data</code>) and re-run DISK to test it safely.</p></div>
+      </details>
+      <details>
+        <summary data-en="How does dd fallback compare to fio?" data-zh="dd 回退模式和 fio 有什么区别？">How does dd fallback compare to fio?</summary>
+        <div class="ans"><p data-en="<code>fio</code> measures true asynchronous high-queue 4K IOPS, mixed 70/30 R/W and P99 tail latency. When you pass <code>--no-install</code> or decline installing fio, DISK falls back to <code>dd</code> with incompressible random blocks (<code>oflag=direct</code> / <code>oflag=dsync</code>), measuring sequential R/W and sync write latency and marking the estimated grade with <code>~</code>." data-zh="<code>fio</code> 能测出真实的异步高队列 4K IOPS、混合读写与 P99 尾延迟。如果加了 <code>--no-install</code> 或拒绝安装 fio，DISK 会自动回退到使用不可压缩随机数据块的 <code>dd</code>（<code>oflag=direct</code> / <code>oflag=dsync</code>），测试顺序读写和同步写延迟，并用 <code>~</code> 标注该评级为估算值。"><code>fio</code> measures true asynchronous high-queue 4K IOPS, mixed 70/30 R/W and P99 tail latency. When you pass <code>--no-install</code> or decline installing fio, DISK falls back to <code>dd</code> with incompressible random blocks (<code>oflag=direct</code> / <code>oflag=dsync</code>), measuring sequential R/W and sync write latency and marking the estimated grade with <code>~</code>.</p></div>
+      </details>
+      <details>
+        <summary data-en="Why did it warn about Page Cache / O_DIRECT?" data-zh="为什么有时会提示「未绕过页缓存」？">Why did it warn about Page Cache / O_DIRECT?</summary>
+        <div class="ans"><p data-en="Some filesystems — such as older OpenZFS, certain container overlayfs layers, or FUSE mounts — reject <code>O_DIRECT</code>. Instead of failing, DISK probes support first, switches to buffered I/O with <code>fdatasync</code>, and prints a warning so you know RAM caching may inflate the numbers." data-zh="部分文件系统（例如较老版本 OpenZFS、部分容器 overlayfs 或 FUSE 挂载）不支持 <code>O_DIRECT</code>。DISK 会先做探针检测，不支持时平滑切换为缓冲 I/O + <code>fdatasync</code> 并打印醒目提示，避免你把内存缓存速度误当真实盘速。">Some filesystems — such as older OpenZFS, certain container overlayfs layers, or FUSE mounts — reject <code>O_DIRECT</code>. Instead of failing, DISK probes support first, switches to buffered I/O with <code>fdatasync</code>, and prints a warning so you know RAM caching may inflate the numbers.</p></div>
+      </details>
+      <details>
+        <summary data-en="Where else can I get the script?" data-zh="脚本还有哪些地址？">Where else can I get the script?</summary>
+        <div class="ans"><p data-en="<code>https://ba.sh/disck</code> and <code>https://catbash.net/disk</code> serve the same file; <code class=&quot;brk&quot;>https://raw.githubusercontent.com/Yuri-NagaSaki/SICK/main/disk.sh</code> is the GitHub fallback." data-zh="<code>https://ba.sh/disck</code> 与 <code>https://catbash.net/disk</code> 是同一个文件；<code class=&quot;brk&quot;>https://raw.githubusercontent.com/Yuri-NagaSaki/SICK/main/disk.sh</code> 是 GitHub 备用地址。"><code>https://ba.sh/disck</code> and <code>https://catbash.net/disk</code> serve the same file; <code class="brk">https://raw.githubusercontent.com/Yuri-NagaSaki/SICK/main/disk.sh</code> is the GitHub fallback.</p></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="more">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker" data-en="More tools" data-zh="其他工具">More tools</span>
+      <h2 data-en="The rest of the kit." data-zh="工具箱里的其他工具。">The rest of the kit.</h2>
+    </div>
+    <div class="grid grid-2">
+      <a class="card next" href="/sick.html">
+        <span class="tool-top"><span class="chip">SICK</span><span class="full">Server Info &amp; Check Kit</span></span>
+        <p data-en="One-shot hardware inventory: CPU, memory per DIMM, disks &amp;amp; SMART, NVMe, RAID, NICs, GPU." data-zh="一次性硬件盘点：CPU、逐条内存、硬盘与 SMART、NVMe、RAID、网卡、显卡。">One-shot hardware inventory: CPU, memory per DIMM, disks &amp; SMART, NVMe, RAID, NICs, GPU.</p>
+        <span class="more" data-en="SICK docs" data-zh="SICK 文档">SICK docs</span>
+      </a>
+      <a class="card next" href="/nets.html">
+        <span class="tool-top"><span class="chip">NETS</span><span class="full">Network Endpoint Throughput Sampler</span></span>
+        <p data-en="Public iperf3 send/recv against 23 curated endpoints in NA, EU and APAC." data-zh="对北美、欧洲、亚太 23 个精选公网节点跑 iperf3 上下行。">Public iperf3 send/recv against 23 curated endpoints in NA, EU and APAC.</p>
+        <span class="more" data-en="NETS docs" data-zh="NETS 文档">NETS docs</span>
+      </a>
+      <a class="card next" href="/cpux.html">
+        <span class="tool-top"><span class="chip">CPUX</span><span class="full">CPU eXaminer</span></span>
+        <p data-en="Geekbench 5 / 6 / 7, one after another, with single- and multi-core scores in the terminal." data-zh="Geekbench 5 / 6 / 7 依次运行，终端直接给出单核与多核分数。">Geekbench 5 / 6 / 7, one after another, with single- and multi-core scores in the terminal.</p>
+        <span class="more" data-en="CPUX docs" data-zh="CPUX 文档">CPUX docs</span>
+      </a>
+      <a class="card next" href="/#launcher">
+        <span class="tool-top"><span class="chip">MENU</span><span class="full">catbash.sh launcher</span></span>
+        <p data-en="Pick a tool from a menu — or run <code>all</code>: SICK → DISK → NETS → CPUX in one scrollback." data-zh="从菜单选择工具——或运行 <code>all</code>：SICK → DISK → NETS → CPUX 一次跑完。">Pick a tool from a menu — or run <code>all</code>: SICK → DISK → NETS → CPUX in one scrollback.</p>
+        <span class="more" data-en="Launcher" data-zh="启动菜单">Launcher</span>
+      </a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-in">
+      <div>
+        <a class="brand" href="/"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path class="logo-head" d="M5 13.5 6 3.5l7 5.5h6l7-5.5 1 10V23a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6z"/><path class="logo-ps" d="M10.5 15.5 14 18.5l-3.5 3M16.5 22h5"/></svg><span>猫脚本 · Catbash</span></a>
+        <p data-en="Open-source Linux server scripts you run with one <code>curl | bash</code>." data-zh="一条 <code>curl | bash</code> 就能跑的开源 Linux 服务器脚本。">Open-source Linux server scripts you run with one <code>curl | bash</code>.</p>
+      </div>
+      <div class="foot-cols">
+        <div>
+          <h2 data-en="Tools" data-zh="工具">Tools</h2>
+          <ul>
+            <li><a href="/sick.html">SICK</a></li>
+            <li><a href="/disk.html">DISK</a></li>
+            <li><a href="/nets.html">NETS</a></li>
+            <li><a href="/cpux.html">CPUX</a></li>
+            <li><a href="/#launcher"><span data-en="Launcher menu" data-zh="启动菜单">Launcher menu</span></a></li>
+          </ul>
+        </div>
+        <div>
+          <h2 data-en="Short links" data-zh="短链">Short links</h2>
+          <ul class="mono">
+            <li>ba.sh/menu · /sick</li>
+            <li>ba.sh/disck · /nets</li>
+            <li>ba.sh/cpux · catbash.net/…</li>
+          </ul>
+        </div>
+        <div>
+          <h2 data-en="Project" data-zh="项目">Project</h2>
+          <ul>
+            <li><a href="https://github.com/Yuri-NagaSaki/SICK" rel="noopener">GitHub</a></li>
+            <li><a href="https://catcat.blog" rel="noopener"><span data-en="Blog · catcat.blog" data-zh="博客 · catcat.blog">Blog · catcat.blog</span></a></li>
+            <li><a href="/#donate"><span data-en="Support" data-zh="赞助">Support</span></a></li>
+            <li><a href="https://github.com/Yuri-NagaSaki/SICK/blob/main/LICENSE" rel="noopener"><span data-en="MIT license" data-zh="MIT 许可证">MIT license</span></a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="foot-base">
+      <span>© Yuri NagaSaki · MIT</span>
+      <span data-en="No trackers, no external requests." data-zh="无追踪、无外部请求。">No trackers, no external requests.</span>
+    </div>
+  </div>
+</footer>
+<script src="/assets/site.js"></script>
+<script src="/assets/term.js"></script>
+<script src="/assets/disk-eval.js"></script>
+</body>
+</html>

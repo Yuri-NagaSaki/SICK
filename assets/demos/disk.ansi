@@ -1,0 +1,69 @@
+[1;38;5;114mroot@catlab-01[0m:[1;38;5;81m~[0m# ]999;tcurl -sL https://ba.sh/disck | bash]999;/t
+[2J[H
+[1;48;5;81;38;5;16m DISK [0m [1mv1.0.0[0m [2m· Disk I/O Speed Kit[0m
+  [2mHost[0m     catlab-01 [2m· Debian GNU/Linux 13 (trixie) · 6.12.113+deb13-amd64 · kvm[0m
+  [2mMode[0m     standard [2m· engine fio-3.36 · temp files removed after each disk[0m
+
+[38;5;73m-- [1;38;5;222mDetected Storage[38;5;73m ---------------------------------------------------------[0m
+  [2mRole[0m      [2mMount[0m         [2mDevice[0m          [2mFS[0m            [2mAvail / Size[0m   [2mDetected Media[0m            
+  [38;5;245m--------  ------------  --------------  ------------  -------------  --------------------------[0m
+  [1;38;5;222mSYS[0m       [38;5;81m/[0m             /dev/md0        ext4          1.3T / 1.8T    NVMe RAID1 · SAMSUNG MZQL23T8HCLS-00A07
+  [38;5;81mDATA[0m      [38;5;81m/data[0m         /dev/md1        xfs           4.1T / 12.0T   SATA HDD RAID1 · TOSHIBA MG07ACA14TE
+  [38;5;214mRAW[0m       [2m-[0m             [2m/dev/sda[0m        [2msda1: ext4[0m    [2m- / 931.5G[0m     [2mSATA SSD · skipped (unmounted)[0m
+
+  [2mUnmounted raw disks are never written to (prevents data loss). Mount a partition or pass --path <dir> to test it.[0m
+
+  [1mMultiple disks detected — choose which to benchmark:[0m
+  [38;5;81m[1m1[0m  [1mSYS[0m       [38;5;81m/[0m               NVMe RAID1          [2m1.3T / 1.8T · ext4[0m
+  [38;5;81m[1m2[0m  [1mDATA[0m      [38;5;81m/data[0m           SATA HDD RAID1      [2m4.1T / 12.0T · xfs[0m
+  [38;5;81m[1ma[0m  All mounted disks (default)
+  [38;5;81m[1m0[0m  Exit
+
+  Select [1-2, e.g. 1,2 or a=all, 0=exit] (default a): ]999;w=411
+]999;w=55[?25l[?7l  [38;5;81m⠋[0m [1/2] SYS /    [2m0:00[0m[K]999;w=62  [38;5;81m⠹[0m [1/2] SYS /  [48;5;81m[48;5;238m              [0m Seq 1M Write (QD8)  [2m0:00[0m[K]999;w=60  [38;5;81m⠴[0m [1/2] SYS /  [48;5;81m  [48;5;238m            [0m Seq 1M Read (QD8)  [2m0:01[0m[K]999;w=62  [38;5;81m⠧[0m [1/2] SYS /  [48;5;81m[48;5;238m              [0m Seq 1M Write (QD1)  [2m0:01[0m[K]999;w=61  [38;5;81m⠏[0m [1/2] SYS /  [48;5;81m[48;5;238m              [0m Seq 1M Write (QD1)  [2m0:01[0m[K]999;w=61  [38;5;81m⠹[0m [1/2] SYS /  [48;5;81m[48;5;238m              [0m Seq 1M Read (QD1)  [2m0:01[0m[K]999;w=62  [38;5;81m⠼[0m [1/2] SYS /  [48;5;81m[48;5;238m              [0m Rand 4K Read (QD1)  [2m0:02[0m[K]999;w=61  [38;5;81m⠦[0m [1/2] SYS /  [48;5;81m[48;5;238m              [0m Rand 4K Write (QD1)  [2m0:02[0m[K]999;w=62  [38;5;81m⠇[0m [1/2] SYS /  [48;5;81m[48;5;238m              [0m Rand 4K Write (QD1)  [2m0:02[0m[K]999;w=61  [38;5;81m⠙[0m [1/2] SYS /  [48;5;81m [48;5;238m             [0m Rand 4K Read (QD32)  [2m0:03[0m[K]999;w=61  [38;5;81m⠸[0m [1/2] SYS /  [48;5;81m[48;5;238m              [0m Rand 4K Write (QD32)  [2m0:03[0m[K]999;w=61  [38;5;81m⠴[0m [1/2] SYS /  [48;5;81m[48;5;238m              [0m Mix 4K 70R/30W (QD32)  [2m0:03[0m[K]999;w=61  [38;5;81m⠇[0m [1/2] SYS /  [48;5;81m[48;5;238m              [0m Sync 4K Write (fsync)  [2m0:03[0m[K]999;w=61  [38;5;81m⠋[0m [1/2] SYS /  [48;5;81m [48;5;238m             [0m Sync 4K Write (fsync)  [2m0:04[0m[K]999;w=62[K[?25h[?7h
+[38;5;73m-- [1;38;5;222m[1/2] SYS  /  ·  NVMe RAID1 (SAMSUNG MZQL23T8HCLS-00A07)[38;5;73m -----------------[0m
+  [2mDevice /dev/md0 (ext4) · Avail 1.3T / 1.8T · fio (O_DIRECT, 512 MiB)[0m
+
+  [2mWorkload[0m                   [2mRead[0m        [2mWrite[0m  [2mRead IOPS[0m  [2mWrite IOPS[0m     [2mAvg / P99 Lat[0m
+  [38;5;245m------------------  -----------  -----------  ---------  ---------  ----------------[0m
+  Seq 1M   (QD8)        [38;5;81m4.82 GB/s[0m    [38;5;114m3.14 GB/s[0m          -          -           [2m1.62 ms[0m
+  Seq 1M   (QD1)        [38;5;81m2.41 GB/s[0m    [38;5;114m1.98 GB/s[0m          -          -                 -
+  Rand 4K  (QD1)        [38;5;81m78.4 MB/s[0m     [38;5;114m215 MB/s[0m      19.1k      52.5k    0.05 / 0.09 ms
+  Rand 4K  (QD32)       [38;5;81m1.18 GB/s[0m     [38;5;114m942 MB/s[0m       [1m288k[0m       [1m230k[0m    [2m0.11 / 0.24 ms[0m
+  Mix 4K  70R/30W        [38;5;81m712 MB/s[0m     [38;5;114m305 MB/s[0m       174k      74.5k       P99 0.31 ms
+  Sync 4K (fsync)               -    [38;5;114m76.8 MB/s[0m          -      [1m18.8k[0m    0.05 / 0.11 ms
+
+  [2mVerdict[0m   [38;5;114m[1m[S][0m Flagship · [38;5;114mExcellent in class[0m
+  [2mBest for[0m  [38;5;114m✓[0m DB/WAL/etcd   [38;5;114m✓[0m OS/Docker/VM   [38;5;114m✓[0m Web/Apps
+  [2m[0m          [38;5;114m✓[0m Media/Backup   [38;5;114m✓[0m PT/Cold Storage
+]999;w=55[?25l[?7l  [38;5;81m⠋[0m [2/2] DATA /data    [2m0:00[0m[K]999;w=61  [38;5;81m⠹[0m [2/2] DATA /data  [48;5;81m[48;5;238m              [0m Seq 1M Write (QD8)  [2m0:00[0m[K]999;w=62  [38;5;81m⠴[0m [2/2] DATA /data  [48;5;81m  [48;5;238m            [0m Seq 1M Read (QD8)  [2m0:01[0m[K]999;w=63  [38;5;81m⠧[0m [2/2] DATA /data  [48;5;81m[48;5;238m              [0m Seq 1M Write (QD1)  [2m0:01[0m[K]999;w=62  [38;5;81m⠏[0m [2/2] DATA /data  [48;5;81m[48;5;238m              [0m Seq 1M Write (QD1)  [2m0:01[0m[K]999;w=62  [38;5;81m⠹[0m [2/2] DATA /data  [48;5;81m[48;5;238m              [0m Seq 1M Read (QD1)  [2m0:01[0m[K]999;w=62  [38;5;81m⠼[0m [2/2] DATA /data  [48;5;81m[48;5;238m              [0m Rand 4K Read (QD1)  [2m0:02[0m[K]999;w=62  [38;5;81m⠦[0m [2/2] DATA /data  [48;5;81m[48;5;238m              [0m Rand 4K Write (QD1)  [2m0:02[0m[K]999;w=62  [38;5;81m⠇[0m [2/2] DATA /data  [48;5;81m[48;5;238m              [0m Rand 4K Write (QD1)  [2m0:02[0m[K]999;w=62  [38;5;81m⠙[0m [2/2] DATA /data  [48;5;81m [48;5;238m             [0m Rand 4K Read (QD32)  [2m0:03[0m[K]999;w=61  [38;5;81m⠸[0m [2/2] DATA /data  [48;5;81m[48;5;238m              [0m Rand 4K Write (QD32)  [2m0:03[0m[K]999;w=61  [38;5;81m⠴[0m [2/2] DATA /data  [48;5;81m[48;5;238m              [0m Mix 4K 70R/30W (QD32)  [2m0:03[0m[K]999;w=61  [38;5;81m⠇[0m [2/2] DATA /data  [48;5;81m[48;5;238m              [0m Sync 4K Write (fsync)  [2m0:03[0m[K]999;w=62  [38;5;81m⠋[0m [2/2] DATA /data  [48;5;81m [48;5;238m             [0m Sync 4K Write (fsync)  [2m0:04[0m[K]999;w=61[K[?25h[?7h
+[38;5;73m-- [1;38;5;222m[2/2] DATA  /data  ·  SATA HDD RAID1 (TOSHIBA MG07ACA14TE)[38;5;73m ---------------[0m
+  [2mDevice /dev/md1 (xfs) · Avail 4.1T / 12.0T · fio (O_DIRECT, 512 MiB)[0m
+
+  [2mWorkload[0m                   [2mRead[0m        [2mWrite[0m  [2mRead IOPS[0m  [2mWrite IOPS[0m     [2mAvg / P99 Lat[0m
+  [38;5;245m------------------  -----------  -----------  ---------  ---------  ----------------[0m
+  Seq 1M   (QD8)         [38;5;81m238 MB/s[0m     [38;5;114m192 MB/s[0m          -          -           [2m33.4 ms[0m
+  Seq 1M   (QD1)         [38;5;81m224 MB/s[0m     [38;5;114m176 MB/s[0m          -          -                 -
+  Rand 4K  (QD1)        [38;5;81m0.45 MB/s[0m    [38;5;114m0.37 MB/s[0m        110         90    9.10 / 19.4 ms
+  Rand 4K  (QD32)       [38;5;81m0.86 MB/s[0m    [38;5;114m0.75 MB/s[0m        [1m210[0m        [1m183[0m      [2m152 / 295 ms[0m
+  Mix 4K  70R/30W       [38;5;81m0.52 MB/s[0m    [38;5;114m0.22 MB/s[0m        127         54        P99 340 ms
+  Sync 4K (fsync)               -    [38;5;114m0.30 MB/s[0m          -         [1m73[0m    13.7 / 23.6 ms
+
+  [2mVerdict[0m   [38;5;214m[D][0m Basic · [38;5;114mGood in class[0m
+  [2mBest for[0m  [38;5;203m✗[0m DB/WAL/etcd   [38;5;203m✗[0m OS/Docker/VM   [38;5;214m△[0m Web/Apps
+  [2m[0m          [38;5;114m✓[0m Media/Backup   [38;5;114m✓[0m PT/Cold Storage
+
+[38;5;73m-- [1;38;5;222mSummary[38;5;73m ------------------------------------------------------------------[0m
+  [2mRole[0m      [2mMount[0m       [2mMedia[0m                          [2mSeq R / W[0m     [2m4K QD32 R/W[0m      [2mfsync[0m  [2mGrade[0m       
+  [38;5;245m--------  ----------  ----------------  ----------------------  --------------  ---------  ------------[0m
+  SYS       [38;5;81m/[0m           NVMe RAID1         4.82 GB/s / 3.14 GB/s     288k / 230k      18.8k  [38;5;114m[1m[S][0m Flagship
+  DATA      [38;5;81m/data[0m       SATA HDD RAID1       238 MB/s / 192 MB/s       210 / 183         73  [38;5;214m[D][0m Basic
+
+  [2mLayout[0m    · DB / Docker / small-file workloads → / ([S] NVMe RAID1)
+            · Large media / backups / PT archive → /data (12.0T, [D])
+
+  [2mWritten[0m   12.76 GiB [2m· Elapsed 8s · 0 B left on disk[0m
+
+  [38;5;114m✓[0m Done · DISK v1.0.0
+
+[1;38;5;114mroot@catlab-01[0m:[1;38;5;81m~[0m# 

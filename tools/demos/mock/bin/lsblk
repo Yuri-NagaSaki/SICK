@@ -1,5 +1,34 @@
 #!/usr/bin/env bash
-# Demo stub for lsblk (only the forms SICK uses).
+# Demo stub for lsblk (supports both SICK and DISK mock paths).
+if [[ -n "${DEMO_DISK_MOCK:-}" ]]; then
+  case "$*" in
+    *-nsro*"/dev/md0"*)
+      printf 'md0 raid1\nnvme0n1 disk\nnvme1n1 disk\n'
+      exit 0 ;;
+    *-nsro*"/dev/md1"*)
+      printf 'md1 raid1\nsdb disk\n'
+      exit 0 ;;
+    *-dnPo*"/dev/nvme0n1"*|*-dnPo*"/dev/nvme1n1"*)
+      printf 'TRAN="nvme" ROTA="0" MODEL="SAMSUNG MZQL23T8HCLS-00A07" VENDOR=""\n'
+      exit 0 ;;
+    *-dnPo*"/dev/sdb"*)
+      printf 'TRAN="sata" ROTA="1" MODEL="TOSHIBA MG07ACA14TE" VENDOR="ATA     "\n'
+      exit 0 ;;
+    *-dnPo*"/dev/sda"*)
+      printf 'TRAN="sata" ROTA="0" MODEL="Samsung SSD 870 EVO 1TB" VENDOR="ATA     "\n'
+      exit 0 ;;
+    *-Pb*)
+      cat <<'L'
+NAME="nvme0n1" KNAME="nvme0n1" PKNAME="" TYPE="disk" SIZE="3840755982336" FSTYPE="" MOUNTPOINT="" TRAN="nvme" ROTA="0" MODEL="SAMSUNG MZQL23T8HCLS-00A07" VENDOR=""
+NAME="nvme1n1" KNAME="nvme1n1" PKNAME="" TYPE="disk" SIZE="3840755982336" FSTYPE="" MOUNTPOINT="" TRAN="nvme" ROTA="0" MODEL="SAMSUNG MZQL23T8HCLS-00A07" VENDOR=""
+NAME="sdb" KNAME="sdb" PKNAME="" TYPE="disk" SIZE="14000519643136" FSTYPE="" MOUNTPOINT="" TRAN="sata" ROTA="1" MODEL="TOSHIBA MG07ACA14TE" VENDOR="ATA     "
+NAME="sda" KNAME="sda" PKNAME="" TYPE="disk" SIZE="1000204886016" FSTYPE="" MOUNTPOINT="" TRAN="sata" ROTA="0" MODEL="Samsung SSD 870 EVO 1TB" VENDOR="ATA     "
+NAME="sda1" KNAME="sda1" PKNAME="sda" TYPE="part" SIZE="1000203091968" FSTYPE="ext4" MOUNTPOINT="" TRAN="sata" ROTA="0" MODEL="" VENDOR=""
+L
+      exit 0 ;;
+  esac
+fi
+
 case "$*" in
   *-P*) cat <<'L'
 NAME="sda" SIZE="931.5G" MODEL="Samsung SSD 870 EVO 1TB" VENDOR="ATA     " TYPE="disk" TRAN="sata"

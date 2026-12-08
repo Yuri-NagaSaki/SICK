@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Demo stub for findmnt (used by DISK demo capture when DEMO_DISK_MOCK=1).
+if [[ -n "${DEMO_DISK_MOCK:-}" ]]; then
+  cat <<'L'
+/ /dev/md0 ext4 rw,relatime
+/boot/efi /dev/nvme0n1p1 vfat rw,relatime
+/data /dev/md1 xfs rw,relatime
+/dev/shm tmpfs tmpfs rw,nosuid,nodev
+L
+  exit 0
+fi
+self="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$self" | paste -sd: -)" exec findmnt "$@"
