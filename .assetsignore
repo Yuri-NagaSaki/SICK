@@ -3,6 +3,7 @@
 # scripts are fetched by curl | bash.)
 tools/
 tests/
+.git/
 .github/
 .wrangler/
 node_modules/

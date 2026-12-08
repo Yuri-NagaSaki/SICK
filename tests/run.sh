@@ -95,10 +95,10 @@ echo "disk.sh — fio & dd parsers"
     "$(printf '{not json\n' | parse_fio_json)"
   check "fio bw log drop" \
     "ok|2975.0|420.0|415.0|85.9|80.2" \
-    "$(parse_fio_bw_log <"$FX/disk/fio_bw_drop.log")"
+    "$(parse_fio_bw_log <"$FX/disk/fio_bw_drop.txt")"
   check "fio bw log steady" \
     "ok|2510.0|2498.3|2490.0|0.5|0.4" \
-    "$(parse_fio_bw_log <"$FX/disk/fio_bw_steady.log")"
+    "$(parse_fio_bw_log <"$FX/disk/fio_bw_steady.txt")"
   check "dd gnu MB/s" "ok|434.89|536870912|1.2345" "$(parse_dd_output <"$FX/disk/dd_gnu_mb.txt")"
   check "dd gnu GB/s" "ok|2500.00|536870912|0.2147" "$(parse_dd_output <"$FX/disk/dd_gnu_gb.txt")"
   check "dd busybox"  "ok|214.75|536870912|2.5000" "$(parse_dd_output <"$FX/disk/dd_busybox.txt")"
